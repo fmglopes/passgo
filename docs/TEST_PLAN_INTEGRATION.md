@@ -1,5 +1,10 @@
 # Test plan — PASS GO ⇄ R/Volta integration
 
+> **Revision v6.** Added tests for themes and filters (`tests/unit/clusters_test.php`, `tests/integration/themes_test.php`,
+> `tests/flow/themes_flow_test.php`): grouping and fallback colour, every category has a valid theme, the three R/Volta
+> services stay together in the turquoise theme, booking and theme filters, injection in filter values, guides for all 18
+> services, migration 003 is repeatable, and the HTML of the menu. Suite total: 136 tests.
+
 > **Revision v5 (R/Volta uses PASS GO).** New tests, all run: PASS GO side (`api_dropoff_test.php`, `api_flow_test.php`):
 > key accepted/refused/not configured, query rules, content without personal data, free places and cancelling, order, 401/405/400,
 > no cookie. R/Volta side (`tests/api/dropoff.test.js`, `tests/unit/dropoff.test.js`): Bearer key sent, key never reaches the

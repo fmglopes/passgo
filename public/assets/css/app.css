@@ -412,3 +412,64 @@ p { margin: 0 0 12px; }
           border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--card); cursor: pointer; }
 .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .choice:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ------------------------------------------------ themes ("clusters"): one colour per theme.
+   --cl-soft = tinted background, --cl-ink = text on it (all pairs checked for contrast), --cl-line = border and dot.
+   The recycling theme is a soft turquoise. Colour is never the only signal: a selected item also gets a tick. */
+.cl-identity { --cl-soft: #DCE8FF; --cl-ink: #1B3C8C; --cl-line: #5B83E0; }
+.cl-money    { --cl-soft: #FFEBC2; --cl-ink: #6E4300; --cl-line: #B07008; }
+.cl-mobility { --cl-soft: #E8DEFF; --cl-ink: #47298F; --cl-line: #8E68E3; }
+.cl-care     { --cl-soft: #FFDFE8; --cl-ink: #862047; --cl-line: #CC4A78; }
+.cl-green    { --cl-soft: #C9F1EE; --cl-ink: #0A4D4A; --cl-line: #14827A; }
+.cl-none     { --cl-soft: var(--accent-soft); --cl-ink: var(--accent-dark); --cl-line: var(--accent); }
+
+.themes { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; }
+.theme { display: flex; flex-direction: column; gap: 0; }
+.theme-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* phone: slightly lower chips (still 44 px to touch with their margin) so the list of services comes sooner */
+.theme .chip, .chip-all { min-height: 40px; padding: 0 14px; font-size: .88rem; }
+.theme-label {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    min-height: 32px; padding: 0 12px 0 8px; border-radius: 999px;
+    font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: var(--cl-ink); text-decoration: none;
+}
+.theme-label:hover { background: var(--cl-soft); color: var(--cl-ink); }
+.theme-label.is-active { background: var(--cl-soft); box-shadow: inset 0 0 0 2px var(--cl-line); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cl-line); flex: none; }
+.theme .chip:hover { border-color: var(--cl-line); }
+.theme .chip.is-active { background: var(--cl-soft); border-color: var(--cl-line); color: var(--cl-ink); font-weight: 700; }
+.theme .chip.is-active::before { content: "\2713"; margin-right: 6px; }
+.chip-all { align-self: flex-start; }
+.chip:focus-visible, .theme-label:focus-visible, .seg-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* "Any / Needs a booking / No booking needed" */
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.seg-item {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 2px solid var(--line); background: transparent; color: var(--ink); text-decoration: none;
+    font-weight: 600; font-size: .9rem;
+}
+.seg-item:hover { border-color: var(--line-strong); }
+.seg-item.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* cards and tags take the colour of their theme */
+.service-card .card-icon { background: var(--cl-soft); color: var(--cl-ink); }
+.badge-cluster, .theme-tag { background: var(--cl-soft); color: var(--cl-ink); }
+.theme-tag { display: inline-flex; padding: 3px 12px; border-radius: 999px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.badge-live { background: #C9F1EE; color: #0A4D4A; }
+
+/* home: browse by theme */
+.theme-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-tile {
+    display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--cl-soft); color: var(--cl-ink); text-decoration: none; font-weight: 700; font-size: .95rem;
+    border: 2px solid transparent;
+}
+.theme-tile:hover { border-color: var(--cl-line); color: var(--cl-ink); }
+.theme-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (min-width: 720px) {
+    .themes { flex-direction: row; flex-wrap: wrap; gap: 10px 28px; }
+    .theme .chip, .chip-all { min-height: 44px; font-size: .92rem; padding: 0 16px; }
+    .theme-tiles { grid-template-columns: repeat(5, 1fr); }
+}

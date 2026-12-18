@@ -76,7 +76,10 @@ test('keyword search matches service names, case-insensitively', function () {
 
 test('keyword search also matches the institution name and the summary', function () {
     $repo = new ServiceRepository(test_pdo());
-    assertSame(['Change your tax address'], array_column($repo->search('Serviço de Finanças'), 'name'));
+    // Since migration 003 the tax office has two services (a self-employed registration was added).
+    $atTaxOffice = array_column($repo->search('Serviço de Finanças'), 'name');
+    sort($atTaxOffice);
+    assertSame(['Change your tax address', 'Start working as self-employed'], $atTaxOffice);
     assertTrue(in_array('Residence certificate', array_column($repo->search('proves where you live'), 'name'), true));
 });
 
@@ -98,8 +101,8 @@ test('no match returns an empty list; wildcard characters are literal', function
     assertSame([], $repo->search('zzzz-not-a-service'));
     assertSame([], $repo->search('%'), 'a lone % must not match everything');
     assertSame([], $repo->search("'; DROP TABLE services; --"));
-    // 7 original services + 3 added by migration 002 (R/Volta integration).
-    assertSame(10, count($repo->search('')), 'all seeded services are listed without filters');
+    // 7 original services + 3 added by migration 002 (R/Volta integration) + 8 added by migration 003 (themes).
+    assertSame(18, count($repo->search('')), 'all seeded services are listed without filters');
 });
 
 test('service detail includes institution address, hours and phone', function () {

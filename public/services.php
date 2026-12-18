@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/bootstrap.php';
 
+use PassGo\Clusters;
 use PassGo\Database;
 use PassGo\Repository\ServiceRepository;
 
@@ -15,9 +16,18 @@ $go  = input_str('go');
 if (!in_array($go, ['documents', 'guide'], true)) {
     $go = '';
 }
+$booking = input_str('booking');
+if (!in_array($booking, ['none', 'required'], true)) {
+    $booking = '';
+}
+$cluster = input_str('cluster');
+if (!Clusters::isValid($cluster) || $cat !== null) {
+    $cluster = ''; // a chosen category already belongs to one theme
+}
 
 $categories = $repo->categories();
-$results = $repo->search($q, $cat);
+$groups = Clusters::group($categories);
+$results = $repo->search($q, $cat, $booking !== '' ? $booking : null, $cluster !== '' ? $cluster : null);
 
 // Where each card leads depends on what the user came to do.
 function service_target(int $id, string $go): string
@@ -31,19 +41,18 @@ function service_target(int $id, string $go): string
     return url('service.php?id=' . $id);
 }
 
-// Keep the current search when switching category.
-function services_link(string $q, ?int $cat, string $go): string
+// Every link keeps the current search, theme, booking filter and "what I came to do"; only $change differs.
+function services_link(array $change = []): string
 {
-    $params = [];
-    if ($q !== '') {
-        $params['q'] = $q;
+    global $q, $cat, $cluster, $booking, $go;
+    $state = ['q' => $q, 'category' => $cat, 'cluster' => $cluster, 'booking' => $booking, 'go' => $go];
+    $state = array_merge($state, $change);
+    if (array_key_exists('category', $change) && $change['category'] !== null) {
+        $state['cluster'] = ''; // choosing a category replaces the theme filter
     }
-    if ($cat !== null) {
-        $params['category'] = $cat;
-    }
-    if ($go !== '') {
-        $params['go'] = $go;
-    }
+    $params = array_filter($state, function ($v) {
+        return $v !== null && $v !== '';
+    });
     return url('services.php') . ($params ? '?' . http_build_query($params) : '');
 }
 
@@ -51,6 +60,8 @@ $hint = [
     'documents' => 'Choose a service to see which documents you need.',
     'guide'     => 'Choose a service to open its step-by-step guide.',
 ][$go] ?? '';
+
+$filtering = $q !== '' || $cat !== null || $cluster !== '' || $booking !== '';
 
 page_header('Services', ['active' => 'search']);
 ?>
@@ -64,25 +75,45 @@ page_header('Services', ['active' => 'search']);
     <?= icon('search', 22) ?>
     <input id="q" name="q" type="search" value="<?= e($q) ?>" placeholder="Search, e.g. passport" autocomplete="off">
     <?php if ($cat !== null): ?><input type="hidden" name="category" value="<?= (int) $cat ?>"><?php endif; ?>
+    <?php if ($cluster !== ''): ?><input type="hidden" name="cluster" value="<?= e($cluster) ?>"><?php endif; ?>
+    <?php if ($booking !== ''): ?><input type="hidden" name="booking" value="<?= e($booking) ?>"><?php endif; ?>
     <?php if ($go !== ''): ?><input type="hidden" name="go" value="<?= e($go) ?>"><?php endif; ?>
     <button class="btn btn-primary btn-sm" type="submit">Search</button>
 </form>
 
-<nav class="chips" aria-label="Categories">
-    <a class="chip<?= $cat === null ? ' is-active' : '' ?>" href="<?= e(services_link($q, null, $go)) ?>"<?= $cat === null ? ' aria-current="true"' : '' ?>>All</a>
-    <?php foreach ($categories as $c): ?>
-        <a class="chip<?= $cat === (int) $c['id'] ? ' is-active' : '' ?>" href="<?= e(services_link($q, (int) $c['id'], $go)) ?>"<?= $cat === (int) $c['id'] ? ' aria-current="true"' : '' ?>><?= e($c['name']) ?></a>
+<nav class="themes" aria-label="Categories, grouped by theme">
+    <a class="chip chip-all<?= ($cat === null && $cluster === '') ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => null, 'cluster' => ''])) ?>"<?= ($cat === null && $cluster === '') ? ' aria-current="true"' : '' ?>>All</a>
+    <?php foreach ($groups as $key => $group): ?>
+        <?php $themeActive = $cluster === $key; ?>
+        <div class="theme <?= e(Clusters::cssClass($key)) ?>" role="group" aria-label="<?= e($group['label']) ?>">
+            <?php if ($key !== 'none'): ?>
+                <a class="theme-label<?= $themeActive ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => null, 'cluster' => $key])) ?>"<?= $themeActive ? ' aria-current="true"' : '' ?>><span class="dot" aria-hidden="true"></span><?= e($group['label']) ?></a>
+            <?php endif; ?>
+            <div class="theme-chips">
+                <?php foreach ($group['categories'] as $c): ?>
+                    <?php $isActive = $cat === (int) $c['id']; ?>
+                    <a class="chip<?= $isActive ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => (int) $c['id']])) ?>"<?= $isActive ? ' aria-current="true"' : '' ?>><?= e($c['name']) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </div>
     <?php endforeach; ?>
 </nav>
 
+<div class="seg" role="group" aria-label="Booking">
+    <?php foreach (['' => 'Any', 'required' => 'Needs a booking', 'none' => 'No booking needed'] as $value => $label): ?>
+        <a class="seg-item<?= $booking === $value ? ' is-active' : '' ?>" href="<?= e(services_link(['booking' => $value])) ?>"<?= $booking === $value ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach; ?>
+</div>
+
 <p class="result-count" role="status">
     <?= count($results) ?> <?= count($results) === 1 ? 'service' : 'services' ?> found<?= $q !== '' ? ' for “' . e($q) . '”' : '' ?>
+    <?php if ($filtering): ?> · <a href="<?= e(services_link(['q' => '', 'category' => null, 'cluster' => '', 'booking' => ''])) ?>">Clear filters</a><?php endif; ?>
 </p>
 
 <?php if (!$results): ?>
     <div class="empty-state">
         <h2>No services found</h2>
-        <p>Try a different word, or remove the category filter.</p>
+        <p>Try a different word, or remove the filters.</p>
         <a class="btn btn-secondary" href="<?= e(url('services.php')) ?>">Show all services</a>
     </div>
 <?php else: ?>

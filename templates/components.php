@@ -18,14 +18,16 @@ function badge(string $text, string $variant = '', string $iconName = ''): strin
 /** A tappable card for one service in a list. */
 function service_card(array $s, string $href): string
 {
-    $html = '<a class="card card-link service-card" href="' . e($href) . '">';
+    $cl = \PassGo\Clusters::cssClass($s['cluster'] ?? null);
+    $html = '<a class="card card-link service-card ' . e($cl) . '" href="' . e($href) . '">';
     $html .= '<span class="card-icon">' . icon('landmark', 22) . '</span>';
     $html .= '<span class="card-body">';
     $html .= '<span class="card-title">' . e($s['name']) . '</span>';
     $html .= '<span class="card-sub">' . e($s['institution_name']) . '</span>';
-    $html .= '<span class="badges">' . badge($s['category_name'])
+    $html .= '<span class="badges"><span class="badge badge-cluster">' . e($s['category_name']) . '</span>'
         . badge('About ' . (int) $s['estimated_minutes'] . ' min', '', 'clock')
         . ($s['requires_appointment'] ? '' : badge('No appointment needed', 'ok'))
+        . (($s['integration'] ?? null) === 'rvolta_find' ? badge('Live data', 'live', 'clock') : '')
         . '</span>';
     $html .= '</span>';
     $html .= '<span class="card-chevron">' . icon('chevron', 20) . '</span>';

@@ -53,6 +53,15 @@ page_header('Home', ['active' => 'home']);
     </div>
 </section>
 
+<section aria-labelledby="themes-h">
+    <h2 id="themes-h">Browse by theme</h2>
+    <div class="theme-tiles">
+        <?php foreach (\PassGo\Clusters::ALL as $key => $label): ?>
+            <a class="theme-tile <?= e(\PassGo\Clusters::cssClass($key)) ?>" href="<?= e(url('services.php?cluster=' . $key)) ?>"><span class="dot" aria-hidden="true"></span><?= e($label) ?></a>
+        <?php endforeach; ?>
+    </div>
+</section>
+
 <section aria-labelledby="next-h">
     <h2 id="next-h">Your next appointment</h2>
     <?php if ($next): ?>

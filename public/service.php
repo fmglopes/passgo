@@ -58,7 +58,7 @@ if ($service['integration'] === 'rvolta_find') {
 page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
 ?>
 <article>
-    <p class="eyebrow"><?= e($service['category_name']) ?></p>
+    <p class="eyebrow"><span class="theme-tag <?= e(\PassGo\Clusters::cssClass($service['cluster'] ?? null)) ?>"><?= e($service['category_name']) ?></span></p>
     <h1><?= e($service['name']) ?></h1>
     <p class="lead"><?= e($service['description']) ?></p>
 

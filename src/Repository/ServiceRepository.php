@@ -14,7 +14,7 @@ class ServiceRepository
 
     public function categories(): array
     {
-        return $this->pdo->query('SELECT id, name, slug FROM categories ORDER BY name')->fetchAll();
+        return $this->pdo->query('SELECT id, name, slug, cluster FROM categories ORDER BY name')->fetchAll();
     }
 
     /** Escape LIKE wildcards so a user typing % or _ searches for the literal character. */
@@ -24,13 +24,14 @@ class ServiceRepository
     }
 
     /**
-     * Search services by keyword (name, summary, institution) and optional category.
-     * The SQL text only contains fixed fragments; user input is always bound.
+     * Search services by keyword (name, summary, institution), optional category, theme (cluster) and booking
+     * ('none' = walk-in only, 'required' = needs a booking). The SQL text only contains fixed fragments;
+     * user input is always bound.
      */
-    public function search(string $q = '', ?int $categoryId = null): array
+    public function search(string $q = '', ?int $categoryId = null, ?string $booking = null, ?string $cluster = null): array
     {
-        $sql = 'SELECT s.id, s.name, s.summary, s.estimated_minutes, s.requires_appointment,
-                       c.id AS category_id, c.name AS category_name, i.name AS institution_name
+        $sql = 'SELECT s.id, s.name, s.summary, s.estimated_minutes, s.requires_appointment, s.integration,
+                       c.id AS category_id, c.name AS category_name, c.cluster, i.name AS institution_name
                   FROM services s
                   JOIN categories c   ON c.id = s.category_id
                   JOIN institutions i ON i.id = s.institution_id
@@ -48,6 +49,15 @@ class ServiceRepository
             $sql .= ' AND s.category_id = :cat';
             $params[':cat'] = $categoryId;
         }
+        if ($booking === 'none') {
+            $sql .= ' AND NOT s.requires_appointment';
+        } elseif ($booking === 'required') {
+            $sql .= ' AND s.requires_appointment';
+        }
+        if ($cluster !== null) {
+            $sql .= ' AND c.cluster = :cluster';
+            $params[':cluster'] = $cluster;
+        }
         $sql .= ' ORDER BY s.name';
         $st = $this->pdo->prepare($sql);
         $st->execute($params);
@@ -58,7 +68,7 @@ class ServiceRepository
     {
         $st = $this->pdo->prepare(
             'SELECT s.id, s.name, s.summary, s.description, s.estimated_minutes, s.requires_appointment,
-                    s.institution_id, s.integration, c.id AS category_id, c.name AS category_name,
+                    s.institution_id, s.integration, c.id AS category_id, c.name AS category_name, c.cluster,
                     i.name AS institution_name, i.address, i.city, i.phone, i.opening_hours, i.website,
                     i.latitude, i.longitude, i.retailer
                FROM services s
@@ -86,8 +96,8 @@ class ServiceRepository
     public function popular(int $limit = 4): array
     {
         $st = $this->pdo->prepare(
-            'SELECT s.id, s.name, s.summary, s.estimated_minutes, s.requires_appointment,
-                    c.id AS category_id, c.name AS category_name, i.name AS institution_name
+            'SELECT s.id, s.name, s.summary, s.estimated_minutes, s.requires_appointment, s.integration,
+                    c.id AS category_id, c.name AS category_name, c.cluster, i.name AS institution_name
                FROM services s
                JOIN categories c   ON c.id = s.category_id
                JOIN institutions i ON i.id = s.institution_id

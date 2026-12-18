@@ -1,5 +1,12 @@
 # Integration PASS GO ⇄ R/Volta — design draft v2 (Assignment 3, path: Integration)
 
+> **Revision v6 (18 Dec 2026): themes and more services (does not change the integration).** Migration 003 adds a theme
+> ("cluster") to each category, 3 new categories and 8 new services (18 in total). The five themes and their colours:
+> identity & home (blue), money & work (amber), getting around (violet), health & family (rose), recycling & environment
+> (soft turquoise: the R/Volta services, now in the category "Recycling & deposit", live here). The services page groups the
+> menu by theme, the selected category takes the colour of its theme, and there is a booking filter (any / needs a booking /
+> no booking needed). The R/Volta machine lookup, the drop-off booking and both REST APIs are unchanged.
+
 > **Revision v5 (18 Dec 2026): both directions are built.**
 > - **PASS GO uses R/Volta:** `GET {RVOLTA_BASE_URL}/api/v1/points` (server side, key `RVOLTA_API_KEY`): machines and kiosks
 >   with fill level; warning from 80 %, full from 95 %; cache and "R/Volta is down" behaviour.
