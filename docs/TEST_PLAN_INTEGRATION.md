@@ -1,5 +1,13 @@
 # Test plan — PASS GO ⇄ R/Volta integration
 
+> **Revision v7.** One drop-off service with 14 points. New tests: slot of a non-point office refused; any point bookable and
+> the supermarket of THAT point decides payment; one active drop-off ticket per user whatever the point; point search
+> (town/name, `%` and SQL text are plain data), chain filter, A to Z vs nearest first with distance, pages of 8 and out-of-range
+> pages, find-by-id only for staffed points; flows for the chooser page, filters, odd parameters (no error, no HTML echo), options
+> of the chosen point, ticket at a chosen point; API with 14 points, `&point=` link, default limit 10, full points last.
+> Migration 004 checked on a database with the OLD model (service 10 with a ticket): ticket moved, service 10 removed, second
+> run changes nothing. Suite total: 150 tests. R/Volta: 39 API tests (link with point id; non-numeric id dropped).
+
 > **Revision v6.** Added tests for themes and filters (`tests/unit/clusters_test.php`, `tests/integration/themes_test.php`,
 > `tests/flow/themes_flow_test.php`): grouping and fallback colour, every category has a valid theme, the three R/Volta
 > services stay together in the turquoise theme, booking and theme filters, injection in filter values, guides for all 18

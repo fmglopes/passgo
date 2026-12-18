@@ -53,16 +53,14 @@ class BookingService
                 throw new BookingException('This service does not need an appointment. You can simply walk in.');
             }
             // Drop-off tickets must say roughly how many containers and how the person wants to be paid;
-            // other tickets never carry either. A voucher or loyalty card needs a point inside a supermarket.
-            if ($service['integration'] === 'rvolta_dropoff') {
+            // other tickets never carry either.
+            $isDropoff = $service['integration'] === 'rvolta_dropoff';
+            if ($isDropoff) {
                 if (!UnitsBand::isValid($unitsBand)) {
                     throw new BookingException('Please say roughly how many containers you will bring.');
                 }
                 if ($payoutMethod === null || $payoutMethod === '') {
                     throw new BookingException('Please choose how you want to be paid.');
-                }
-                if (!PayoutMethod::isAllowed($payoutMethod, $service['retailer'] ?? null)) {
-                    throw new BookingException('That way of being paid is not offered at this point. Please choose another one.');
                 }
             } else {
                 $unitsBand = null;
@@ -70,7 +68,19 @@ class BookingService
             }
 
             $slot = $this->slots->lock($slotId);
-            if (!$slot || (int) $slot['institution_id'] !== (int) $service['institution_id']) {
+            if (!$slot) {
+                throw new BookingException('That time slot is not available for this service.');
+            }
+            if ($isDropoff) {
+                // The drop-off service has many points: the slot decides which one. It must be a staffed point,
+                // and a voucher or loyalty card needs a point inside a supermarket.
+                if (!$slot['is_dropoff_point']) {
+                    throw new BookingException('That time slot is not available for this service.');
+                }
+                if (!PayoutMethod::isAllowed($payoutMethod, $slot['retailer'] ?? null)) {
+                    throw new BookingException('That way of being paid is not offered at this point. Please choose another one.');
+                }
+            } elseif ((int) $slot['institution_id'] !== (int) $service['institution_id']) {
                 throw new BookingException('That time slot is not available for this service.');
             }
             if ($slot['is_past']) {

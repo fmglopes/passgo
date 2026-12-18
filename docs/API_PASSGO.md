@@ -43,7 +43,7 @@ Order: points that still have free places first; then nearest first (with `lat`/
       "retailer": "continente",
       "payout_methods": ["cash", "transfer", "voucher", "loyalty_card"],
       "free_places": 178, "next_free_at": "2026-12-18T09:00:00+00:00",
-      "booking_url": "https://passgo-cxdv.onrender.com/book.php?service=9",
+      "booking_url": "https://passgo-cxdv.onrender.com/book.php?service=9&point=8",
       "distance_m": 2261
     }
   ],
@@ -54,7 +54,7 @@ Order: points that still have free places first; then nearest first (with `lat`/
 | Field | Notes |
 |---|---|
 | `id` | Text. The institution (the point). |
-| `service_id` | The PASS GO service to book. R/Volta builds its own link from it. |
+| `service_id` | The PASS GO service to book (the same for every point). R/Volta builds its own link from it and the point `id`: `book.php?service=<service_id>&point=<id>`. |
 | `retailer` | `continente`, `pingo_doce`, `lidl` or `null`. |
 | `payout_methods` | `cash` and `transfer` always; `voucher` and `loyalty_card` only when `retailer` is not `null`. |
 | `free_places` | Places still free in the next 7 days (booked tickets count; cancelled ones give the place back). |

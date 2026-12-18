@@ -68,7 +68,7 @@ class DropoffPoints
                 'payout_methods' => PayoutMethod::allowedFor($retailer),
                 'free_places'   => (int) $row['free_places'],
                 'next_free_at'  => $row['next_free_at'] !== null ? to_datetime($row['next_free_at'])->format(DATE_ATOM) : null,
-                'booking_url'   => rtrim($baseUrl, '/') . '/book.php?service=' . (int) $row['service_id'],
+                'booking_url'   => rtrim($baseUrl, '/') . '/book.php?service=' . (int) $row['service_id'] . '&point=' . (int) $row['institution_id'],
             ];
             if ($query['lat'] !== null && $hasCoords) {
                 $item['distance_m'] = self::distanceMetres($query['lat'], $query['lng'], (float) $row['latitude'], (float) $row['longitude']);

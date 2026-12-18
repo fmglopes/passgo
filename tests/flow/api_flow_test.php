@@ -55,9 +55,10 @@ test('a correct key lists the staffed points as JSON, never cached, without a co
     assertContains('application/json', $r['headers']['content-type']);
     assertSame('no-store', $r['headers']['cache-control']);
     assertTrue(!isset($r['headers']['set-cookie']), 'no session cookie');
-    assertSame(2, $r['json']['meta']['count']);
+    assertSame(10, $r['json']['meta']['count']);  // default limit
     assertSame('1', $r['json']['meta']['api_version']);
     assertContains('https://passgo.example/book.php?service=', $r['json']['data'][0]['booking_url']);
+    assertContains('&point=', $r['json']['data'][0]['booking_url']);
 });
 
 test('bad parameters give 400 and name the field', function () {

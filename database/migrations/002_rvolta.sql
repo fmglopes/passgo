@@ -52,22 +52,14 @@ INSERT INTO services (id, institution_id, category_id, name, summary, descriptio
      'See which automatic machines near you still have space for your bottles and containers.',
      'Automatic deposit-return machines have no appointment: you just go. This page shows the nearest machines and how full each one is, using live data from R/Volta. When a machine is almost full your visit may not result in a delivery, so check the level before you go.',
      10, FALSE, 'rvolta_find'),
- (9, 8, 7, 'Drop off containers – Centro point',
-     'Book a time to hand in a larger quantity of containers at a staffed point.',
-     'Staffed points receive containers from a person, so you book a time and say roughly how many containers you will bring. This lets the point prepare for your delivery.',
-     15, TRUE, 'rvolta_dropoff'),
- (10, 9, 7, 'Drop off containers – Campanhã point',
-     'Book a time to hand in a larger quantity of containers at a staffed point.',
-     'Staffed points receive containers from a person, so you book a time and say roughly how many containers you will bring. This lets the point prepare for your delivery.',
+ (9, 7, 7, 'Drop off containers at a staffed point',
+     'Choose a staffed point, book a time and hand in a larger quantity of containers.',
+     'Staffed points receive containers from a person. You choose the point (by name, town or distance), book a time, say roughly how many containers you will bring and choose how you want to be paid: cash or bank transfer, or, at a point inside a supermarket, a shop voucher or credit on the loyalty card. Payment details are given at the desk; PASS GO does not store bank data.',
      15, TRUE, 'rvolta_dropoff')
 ON CONFLICT DO NOTHING;
 
 -- Demo: the Centro point is inside a supermarket (voucher and loyalty card possible); Campanhã is independent.
 UPDATE institutions SET retailer = 'continente' WHERE id = 8 AND retailer IS NULL;
-
--- Wording of the two drop-off services (also applied on a database that already has the first version).
-UPDATE services SET description = 'Staffed points receive containers from a person, so you book a time, say roughly how many containers you will bring and choose how you want to be paid: cash or bank transfer, or, at a point inside a supermarket, a shop voucher or credit on the loyalty card. Payment details are given at the desk; PASS GO does not store bank data.'
- WHERE id IN (9, 10);
 
 INSERT INTO guide_steps (service_id, position, title, description) VALUES
  (8, 1, 'Check how full the machines are', 'Open the list below. Green means plenty of space. If a machine is almost full, your visit may not result in a delivery.'),
@@ -77,11 +69,7 @@ INSERT INTO guide_steps (service_id, position, title, description) VALUES
  (9, 1, 'Choose a day and time', 'Book a time slot. This is your digital queue ticket.'),
  (9, 2, 'Say roughly how many containers', 'Pick the closest quantity band. It does not have to be exact: it only helps the point to prepare.'),
  (9, 3, 'Bring your containers and your ticket', 'Go to the staffed point at your time and show the ticket code at the desk.'),
- (9, 4, 'Hand in your containers', 'A member of staff receives your containers.'),
- (10, 1, 'Choose a day and time', 'Book a time slot. This is your digital queue ticket.'),
- (10, 2, 'Say roughly how many containers', 'Pick the closest quantity band. It does not have to be exact: it only helps the point to prepare.'),
- (10, 3, 'Bring your containers and your ticket', 'Go to the staffed point at your time and show the ticket code at the desk.'),
- (10, 4, 'Hand in your containers', 'A member of staff receives your containers.')
+ (9, 4, 'Hand in your containers', 'A member of staff receives your containers.')
 ON CONFLICT DO NOTHING;
 
 -- Keep serial sequences in sync with the explicit ids above.

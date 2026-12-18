@@ -36,6 +36,12 @@ if ($user) {
 }
 $steps = (new GuideRepository($pdo))->steps((int) $service['id']);
 
+// Drop-off service: how many staffed points can be chosen
+$pointCount = 0;
+if ($service['integration'] === 'rvolta_dropoff') {
+    $pointCount = (new \PassGo\Repository\DropoffPointRepository($pdo))->search('')['total'];
+}
+
 // R/Volta: nearest automatic machines, by default around the institution (works without JavaScript).
 $machines = null;
 $dropoffServices = [];
@@ -74,6 +80,13 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
         <?php endif; ?>
     </div>
 
+    <?php if ($service['integration'] === 'rvolta_dropoff'): ?>
+    <section class="panel" aria-labelledby="where-h">
+        <h2 id="where-h">Where and when</h2>
+        <p class="detail"><?= icon('pin', 18) ?><span>You choose the staffed point when you book: <strong><?= (int) $pointCount ?> points</strong> in the area, each with its own times and free places.</span></p>
+        <p class="detail"><?= icon('clock', 18) ?><span>Opening hours are shown for each point.</span></p>
+    </section>
+    <?php else: ?>
     <section class="panel" aria-labelledby="where-h">
         <h2 id="where-h">Where and when</h2>
         <p class="detail"><?= icon('landmark', 18) ?><span><strong><?= e($service['institution_name']) ?></strong></span></p>
@@ -83,6 +96,7 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
             <p class="detail"><?= icon('phone', 18) ?><span><a href="tel:<?= e(preg_replace('/[^+\d]/', '', $service['phone'])) ?>"><?= e($service['phone']) ?></a></span></p>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
     <?php if ($machines !== null): ?>
         <?= rvolta_machines_panel($machines, $dropoffServices) ?>

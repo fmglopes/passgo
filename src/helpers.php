@@ -84,6 +84,17 @@ function url(string $path = ''): string
     return base_path() . '/' . ltrim($path, '/');
 }
 
+/**
+ * Address of a file in public/ with the time it last changed, e.g. assets/css/app.css?v=1766000000.
+ * The browser then loads the file again whenever it changes, instead of showing an old copy from its cache.
+ */
+function asset(string $path): string
+{
+    $file = PASSGO_ROOT . '/public/' . ltrim($path, '/');
+    $version = is_file($file) ? (string) filemtime($file) : '0';
+    return url($path) . '?v=' . $version;
+}
+
 /** Redirect and stop. */
 function redirect(string $path): void
 {

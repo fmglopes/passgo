@@ -35,7 +35,7 @@ function page_header(string $title, array $opts = []): void
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/app.css')) ?>">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -93,7 +93,7 @@ function page_footer(): void
         </a>
     <?php endforeach; ?>
 </nav>
-<script src="<?= e(url('assets/js/app.js')) ?>" defer></script>
+<script src="<?= e(asset('assets/js/app.js')) ?>" defer></script>
 </body>
 </html>
 <?php

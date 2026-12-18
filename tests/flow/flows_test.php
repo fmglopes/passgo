@@ -331,45 +331,118 @@ test('form fields have labels', function () {
     }
 });
 
-section('Flows: staffed drop-off ticket with quantity and payment (Assignment 3)');
+section('Flows: staffed drop-off ticket, choosing one of many points (Assignment 3)');
 
-test('the form offers voucher and loyalty card only at the supermarket point', function () {
+function flow_point_id(string $name): int
+{
+    $st = test_pdo()->prepare('SELECT id FROM institutions WHERE name = :n AND is_dropoff_point');
+    $st->execute([':n' => $name]);
+    return (int) $st->fetchColumn();
+}
+
+test('the drop-off page first lists the points, with free places and the supermarket', function () {
     $b = new Browser($GLOBALS['BASE']);
     $b->register('Recycler', unique_email('rec'), 'password123');
-    $centro = $b->get('book.php?service=' . service_id_by_name('Drop off containers – Centro point'));
-    assertContains('How do you want to be paid?', $centro['body']);
-    assertContains('Voucher for Continente', $centro['body']);
-    assertContains('Credit on the Continente loyalty card', $centro['body']);
-    $campanha = $b->get('book.php?service=' . service_id_by_name('Drop off containers – Campanhã point'));
-    assertContains('How do you want to be paid?', $campanha['body']);
-    assertContains('Bank transfer (Multibanco)', $campanha['body']);
-    assertNotContains('Voucher for', $campanha['body']);
-    assertNotContains('loyalty card', str_replace('loyalty card, so', '', $campanha['body']));
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $r = $b->get('book.php?service=' . $serviceId);
+    assertContains('Choose a staffed point', $r['body']);
+    assertContains('14 points', $r['body']);
+    assertContains('Staffed point – Centro', $r['body']);
+    assertContains('free places this week', $r['body']);
+    assertContains('Continente', $r['body']);
+    assertContains('Page 1 of 2', $r['body']);
+    assertNotContains('How do you want to be paid?', $r['body']);
 });
 
-test('book a drop-off with quantity and payment and see both on the ticket', function () {
+test('search, supermarket filter and next page of the point list', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Search', unique_email('recs'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $gaia = $b->get('book.php?service=' . $serviceId . '&q=Gaia');
+    assertContains('2 points', $gaia['body']);
+    assertContains('Gaia Centro', $gaia['body']);
+    assertNotContains('Matosinhos', $gaia['body']);
+    $lidl = $b->get('book.php?service=' . $serviceId . '&chain=lidl');
+    assertContains('3 points', $lidl['body']);
+    assertNotContains('Foz (Continente)', $lidl['body']);
+    $p2 = $b->get('book.php?service=' . $serviceId . '&page=2');
+    assertContains('Page 2 of 2', $p2['body']);
+    assertContains('Previous', $p2['body']);
+    $none = $b->get('book.php?service=' . $serviceId . '&q=zzzz');
+    assertContains('No points found', $none['body']);
+});
+
+test('a strange point, search text, chain or location never breaks the page or is shown back as HTML', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Odd', unique_email('reco'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    foreach (['&point=999999', '&point=abc', '&chain=<b>x', '&lat=abc&lng=1', '&lat=95&lng=0', '&page=-3', '&page=zzz'] as $extra) {
+        $r = $b->get('book.php?service=' . $serviceId . $extra);
+        assertSame(200, $r['status'], $extra);
+        assertContains('Choose a staffed point', $r['body'], $extra);
+    }
+    $xss = $b->get('book.php?service=' . $serviceId . '&q=' . rawurlencode('"><script>alert(1)</script>'));
+    assertNotContains('<script>alert(1)', $xss['body']);
+});
+
+test('with a location the list says nearest first and shows distances', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Near', unique_email('recn'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $r = $b->get('book.php?service=' . $serviceId . '&lat=41.148&lng=-8.585');
+    assertContains('nearest first', $r['body']);
+    assertContains('away', $r['body']);
+    assertContains('Sort A to Z', $r['body']);
+});
+
+test('after choosing the point the form offers the options of THAT point', function () {
     $b = new Browser($GLOBALS['BASE']);
     $b->register('Recycler Two', unique_email('rec2'), 'password123');
-    $serviceId = service_id_by_name('Drop off containers – Centro point');
-    $page = $b->get('book.php?service=' . $serviceId);
-    assertTrue(preg_match('/<input type="radio" name="slot_id" value="(\d+)">/', $page['body'], $m) === 1, 'a free slot');
-    $r = $b->submit('book.php?service=' . $serviceId, 'book.php', [
-        'service' => $serviceId, 'slot_id' => $m[1], 'units_band' => '200-500', 'payout_method' => 'voucher',
-    ]);
-    assertContains('Your ticket is booked.', $r['body']);
-    assertContains('200 to 500', $r['body']);
-    assertContains('Voucher for Continente', $r['body']);
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $centro = $b->get('book.php?service=' . $serviceId . '&point=' . flow_point_id('Staffed point – Centro'));
+    assertContains('Choose a day and time', $centro['body']);
+    assertContains('Change point', $centro['body']);
+    assertContains('How do you want to be paid?', $centro['body']);
+    assertContains('Voucher for Continente', $centro['body']);
+    $espinho = $b->get('book.php?service=' . $serviceId . '&point=' . flow_point_id('Staffed point – Espinho'));
+    assertContains('Bank transfer (Multibanco)', $espinho['body']);
+    assertNotContains('Voucher for', $espinho['body']);
 });
 
-test('sending a payment method the point does not offer shows a message and books nothing', function () {
+test('book a drop-off at a chosen point and see point, quantity and payment on the ticket', function () {
     $b = new Browser($GLOBALS['BASE']);
     $b->register('Recycler Three', unique_email('rec3'), 'password123');
-    $serviceId = service_id_by_name('Drop off containers – Campanhã point');
-    $page = $b->get('book.php?service=' . $serviceId);
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $point = flow_point_id('Staffed point – Gondomar (Lidl)');
+    $page = $b->get('book.php?service=' . $serviceId . '&point=' . $point);
     assertTrue(preg_match('/<input type="radio" name="slot_id" value="(\d+)">/', $page['body'], $m) === 1, 'a free slot');
-    $r = $b->submit('book.php?service=' . $serviceId, 'book.php', [
-        'service' => $serviceId, 'slot_id' => $m[1], 'units_band' => '0-50', 'payout_method' => 'voucher',
+    $r = $b->submit('book.php?service=' . $serviceId . '&point=' . $point, 'book.php', [
+        'service' => $serviceId, 'point' => $point, 'slot_id' => $m[1], 'units_band' => '200-500', 'payout_method' => 'voucher',
+    ]);
+    assertContains('Your ticket is booked.', $r['body']);
+    assertContains('Staffed point – Gondomar (Lidl)', $r['body']);
+    assertContains('200 to 500', $r['body']);
+    assertContains('Voucher for Lidl', $r['body']);
+});
+
+test('a payment method the chosen point does not offer shows a message, keeps the point and books nothing', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Four', unique_email('rec4'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $point = flow_point_id('Staffed point – Campanhã');
+    $page = $b->get('book.php?service=' . $serviceId . '&point=' . $point);
+    assertTrue(preg_match('/<input type="radio" name="slot_id" value="(\d+)">/', $page['body'], $m) === 1, 'a free slot');
+    $r = $b->submit('book.php?service=' . $serviceId . '&point=' . $point, 'book.php', [
+        'service' => $serviceId, 'point' => $point, 'slot_id' => $m[1], 'units_band' => '0-50', 'payout_method' => 'voucher',
     ]);
     assertContains('not offered at this point', $r['body']);
+    assertContains('Staffed point – Campanhã', $r['body']);
     assertNotContains('Your ticket is booked.', $r['body']);
+});
+
+test('the service page says that the point is chosen when booking', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $r = $b->get('service.php?id=' . service_id_by_name('Drop off containers at a staffed point'));
+    assertContains('You choose the staffed point when you book', $r['body']);
+    assertContains('14 points', $r['body']);
 });

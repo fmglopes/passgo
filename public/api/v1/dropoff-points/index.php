@@ -23,7 +23,7 @@ if (isset($parsed['error'])) {
     exit;
 }
 try {
-    $rows = (new DropoffPointRepository(Database::pdo()))->all(7);
+    $rows = (new DropoffPointRepository(Database::pdo()))->all();
 } catch (Throwable $e) {
     error_log('PASS GO API error: ' . $e->getMessage());
     Json::error(503, 'service_unavailable', 'PASS GO cannot read its data right now. Try again in a moment.');

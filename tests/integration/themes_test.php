@@ -28,10 +28,10 @@ test('there are 10 categories, and the recycling ones are in the turquoise theme
     assertSame('identity', $byName['Identity & travel']);
 });
 
-test('the three R/Volta services stay together in "Recycling & deposit"', function () {
+test('the two R/Volta services stay together in "Recycling & deposit"', function () {
     $rows = (new ServiceRepository(test_pdo()))->search('', null, null, 'green');
     $rv = array_filter($rows, function ($r) { return $r['integration'] !== null; });
-    assertSame(3, count($rv));
+    assertSame(2, count($rv));
     foreach ($rv as $r) {
         assertSame('Recycling & deposit', $r['category_name']);
     }
@@ -39,7 +39,7 @@ test('the three R/Volta services stay together in "Recycling & deposit"', functi
 
 test('the green theme lists the recycling and the waste services', function () {
     assertSame([
-        'Drop off containers – Campanhã point', 'Drop off containers – Centro point', 'Find a deposit-return machine',
+        'Drop off containers at a staffed point', 'Find a deposit-return machine',
         'Report illegal dumping', 'Request bulky-waste collection',
     ], theme_names('green'));
 });
@@ -48,7 +48,7 @@ test('the booking filter separates walk-in services from the ones that need a bo
     $repo = new ServiceRepository(test_pdo());
     $none = array_column($repo->search('', null, 'none'), 'name');
     $req = array_column($repo->search('', null, 'required'), 'name');
-    assertSame(18, count($none) + count($req));
+    assertSame(17, count($none) + count($req));
     assertTrue(in_array('Find a deposit-return machine', $none, true));
     assertTrue(in_array('Get your contribution statement', $none, true));
     assertTrue(in_array('Apply for a passport', $req, true));
@@ -61,19 +61,19 @@ test('theme and booking filters can be combined, and an unknown booking value is
     $walkInGreen = array_column($repo->search('', null, 'none', 'green'), 'name');
     sort($walkInGreen);
     assertSame(['Find a deposit-return machine', 'Report illegal dumping', 'Request bulky-waste collection'], $walkInGreen);
-    assertSame(18, count($repo->search('', null, 'maybe')));
+    assertSame(17, count($repo->search('', null, 'maybe')));
 });
 
 test('a theme filter value is only used as a bound parameter (no SQL injection)', function () {
     $repo = new ServiceRepository(test_pdo());
     assertSame([], $repo->search('', null, null, "x' OR '1'='1"));
-    assertSame(18, count($repo->search('')));
+    assertSame(17, count($repo->search('')));
 });
 
 test('every service has a guide of at least 3 steps and a summary that fits its card', function () {
     $pdo = test_pdo();
     $rows = $pdo->query('SELECT s.id, s.name, length(s.summary) AS n, (SELECT count(*) FROM guide_steps g WHERE g.service_id = s.id) AS steps FROM services s')->fetchAll();
-    assertSame(18, count($rows));
+    assertSame(17, count($rows));
     foreach ($rows as $r) {
         assertTrue((int) $r['steps'] >= 3, $r['name'] . ' has ' . $r['steps'] . ' steps');
         assertTrue((int) $r['n'] <= 300);

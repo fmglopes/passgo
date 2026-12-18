@@ -10,7 +10,7 @@ test('the menu is grouped by theme and every theme has its own colour class', fu
         assertContains('theme ' . $class, $r['body']);
     }
     assertContains('Recycling &amp; environment', $r['body']);
-    assertContains('18 services found', $r['body']);
+    assertContains('17 services found', $r['body']);
 });
 
 test('choosing a recycling category marks it as selected inside the turquoise group, with a tick-style state', function () {
@@ -19,15 +19,15 @@ test('choosing a recycling category marks it as selected inside the turquoise gr
     $r = $b->get('services.php?category=' . $id);
     assertTrue(preg_match('#<div class="theme cl-green".*?</div>\s*</div>#s', $r['body'], $m) === 1, 'turquoise group found');
     assertTrue(preg_match('#class="chip is-active"[^>]*aria-current="true">Recycling &amp; deposit#', $m[0]) === 1, 'selected chip is in the green group');
-    assertContains('3 services found', $r['body']);
-    assertContains('Drop off containers – Centro point', $r['body']);
+    assertContains('2 services found', $r['body']);
+    assertContains('Drop off containers at a staffed point', $r['body']);
     assertNotContains('Apply for a passport', $r['body']);
 });
 
 test('choosing a whole theme lists all its services and highlights the theme', function () {
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php?cluster=green');
-    assertContains('5 services found', $r['body']);
+    assertContains('4 services found', $r['body']);
     assertContains('Report illegal dumping', $r['body']);
     assertContains('class="theme-label is-active"', $r['body']);
     assertContains('Clear filters', $r['body']);
@@ -37,7 +37,7 @@ test('the booking filter keeps the theme and the search, and "Clear filters" res
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php?cluster=green&booking=none');
     assertContains('3 services found', $r['body']);
-    assertNotContains('Drop off containers – Centro point', $r['body']);
+    assertNotContains('Drop off containers at a staffed point', $r['body']);
     assertContains('cluster=green', html_entity_decode($r['body']));
     $all = $b->get('services.php');
     assertNotContains('Clear filters', $all['body']);
@@ -47,7 +47,7 @@ test('a strange theme or booking value is ignored and never shown back', functio
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php?cluster=%22%3E%3Cscript%3Ealert(1)%3C/script%3E&booking=%3Cb%3Ex');
     assertSame(200, $r['status']);
-    assertContains('18 services found', $r['body']);
+    assertContains('17 services found', $r['body']);
     assertNotContains('<script>alert(1)', $r['body']);
     assertNotContains('<b>x', $r['body']);
 });
@@ -86,4 +86,14 @@ test('the new services have working pages and guides', function () {
         assertSame(200, $b->get('service.php?id=' . $id)['status'], $name);
         assertContains('Step-by-step guide', $b->get('guide.php?id=' . $id)['body'], $name);
     }
+});
+
+test('the stylesheet address carries a version, so a browser never keeps an old copy after an update', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $r = $b->get('services.php');
+    assertTrue(preg_match('#assets/css/app\.css\?v=(\d+)#', $r['body'], $m) === 1, 'css link has ?v=');
+    assertTrue((int) $m[1] > 1700000000, 'version is a file time');
+    $css = $b->get('assets/css/app.css?v=' . $m[1]);
+    assertSame(200, $css['status']);
+    assertContains('.cl-green', $css['body']);
 });

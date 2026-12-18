@@ -1,5 +1,16 @@
 # Integration PASS GO ⇄ R/Volta — design draft v2 (Assignment 3, path: Integration)
 
+> **Revision v7 (18 Dec 2026): ONE drop-off service, many points.** The two separate "point" services were really one
+> thing: "hand in containers at a staffed point". There is now a single service ("Drop off containers at a staffed point",
+> 17 services in total) and the person chooses the point when booking: search by name or town, filter by supermarket chain,
+> "sort by distance from me" (browser location, optional), pages of 8. Migration 004 marks 14 institutions as staffed points
+> (`institutions.is_dropoff_point`; 12 illustrative ones added), folds the old second service into the first and moves
+> existing tickets with it. The payment options now depend on the CHOSEN point (supermarket points offer voucher/loyalty card).
+> **Data ownership:** the staffed points are PASS GO's own data. R/Volta only has machines and kiosks. The call goes the other
+> way: R/Volta reads the points from PASS GO. Only the machines and their fill level come from R/Volta (PASS GO -> R/Volta).
+> `booking_url` in the API now names the point: `book.php?service=<service_id>&point=<id>`; the older link (service only)
+> still works and opens the point chooser.
+
 > **Revision v6 (18 Dec 2026): themes and more services (does not change the integration).** Migration 003 adds a theme
 > ("cluster") to each category, 3 new categories and 8 new services (18 in total). The five themes and their colours:
 > identity & home (blue), money & work (amber), getting around (violet), health & family (rose), recycling & environment

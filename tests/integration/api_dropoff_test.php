@@ -57,18 +57,35 @@ section('PASS GO API: what the answer contains');
 
 function api_rows(): array
 {
-    return (new DropoffPointRepository(test_pdo()))->all(7);
+    return (new DropoffPointRepository(test_pdo()))->all();
 }
 
-test('lists both staffed points with the public data only', function () {
-    $points = DropoffPoints::build(api_rows(), DropoffPoints::parseQuery([])['query'], 'https://passgo.example/');
-    assertSame(2, count($points));
+function api_point_id(string $name): int
+{
+    $st = test_pdo()->prepare('SELECT id FROM institutions WHERE name = :n AND is_dropoff_point');
+    $st->execute([':n' => $name]);
+    return (int) $st->fetchColumn();
+}
+
+/** Remove every ticket and slot of one point, so a test can set up exactly the slots it wants. */
+function api_clear_slots(int $institutionId): void
+{
+    $pdo = test_pdo();
+    $pdo->exec('DELETE FROM appointments WHERE slot_id IN (SELECT id FROM time_slots WHERE institution_id = ' . $institutionId . ')');
+    $pdo->exec('DELETE FROM time_slots WHERE institution_id = ' . $institutionId);
+}
+
+test('lists the staffed points with the public data only', function () {
+    $points = DropoffPoints::build(api_rows(), DropoffPoints::parseQuery(['limit' => '20'])['query'], 'https://passgo.example/');
+    assertSame(14, count($points));
     $names = array_column($points, 'name');
     assertTrue(in_array('Staffed point – Centro', $names, true));
     $centro = $points[array_search('Staffed point – Centro', $names, true)];
     assertSame('continente', $centro['retailer']);
     assertSame(['cash', 'transfer', 'voucher', 'loyalty_card'], $centro['payout_methods']);
-    assertTrue(preg_match('#^https://passgo\.example/book\.php\?service=\d+$#', $centro['booking_url']) === 1);
+    // one drop-off service for all points: the link names the point as well
+    assertSame('https://passgo.example/book.php?service=' . $centro['service_id'] . '&point=' . $centro['id'], $centro['booking_url']);
+    assertSame($centro['service_id'], $points[0]['service_id']);
     $campanha = $points[array_search('Staffed point – Campanhã', $names, true)];
     assertSame(null, $campanha['retailer']);
     assertSame(['cash', 'transfer'], $campanha['payout_methods']);
@@ -81,10 +98,9 @@ test('lists both staffed points with the public data only', function () {
 
 test('free places count only booked tickets; cancelling gives the place back', function () {
     $pdo = test_pdo();
-    $serviceId = service_id_by_name('Drop off containers – Campanhã point');
-    $inst = institution_of_service($serviceId);
-    $pdo->exec('DELETE FROM appointments WHERE service_id = ' . $serviceId);
-    $pdo->exec('DELETE FROM time_slots WHERE institution_id = ' . $inst);
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $inst = api_point_id('Staffed point – Campanhã');
+    api_clear_slots($inst);
     $slot = make_slot($inst, 30, 2);
     $find = function () {
         foreach (api_rows() as $r) {
@@ -104,47 +120,60 @@ test('free places count only booked tickets; cancelling gives the place back', f
 
 test('a point with no free place says so and has no next time', function () {
     $pdo = test_pdo();
-    $serviceId = service_id_by_name('Drop off containers – Campanhã point');
-    $inst = institution_of_service($serviceId);
-    $pdo->exec('DELETE FROM appointments WHERE service_id = ' . $serviceId);
-    $pdo->exec('DELETE FROM time_slots WHERE institution_id = ' . $inst);
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $inst = api_point_id('Staffed point – Espinho');
+    api_clear_slots($inst);
     $slot = make_slot($inst, 30, 1);
     (new BookingService($pdo))->book(make_user(), $serviceId, $slot, '0-50', 'cash');
-    foreach (DropoffPoints::build(api_rows(), DropoffPoints::parseQuery([])['query'], 'https://x') as $p) {
-        if ($p['name'] === 'Staffed point – Campanhã') {
+    $found = false;
+    foreach (DropoffPoints::build(api_rows(), DropoffPoints::parseQuery(['limit' => '20'])['query'], 'https://x') as $p) {
+        if ($p['name'] === 'Staffed point – Espinho') {
+            $found = true;
             assertSame(0, $p['free_places']);
             assertSame(null, $p['next_free_at']);
         }
     }
+    assertTrue($found);
 });
 
-test('with a location the points get a distance and the nearest comes first; full ones go last', function () {
+test('with a location the points get a distance, nearest first; points with no free place go last', function () {
     $pdo = test_pdo();
-    $campanhaService = service_id_by_name('Drop off containers – Campanhã point');
-    $centroService = service_id_by_name('Drop off containers – Centro point');
-    foreach ([$campanhaService, $centroService] as $s) {
-        $pdo->exec('DELETE FROM appointments WHERE service_id = ' . $s);
-        $pdo->exec('DELETE FROM time_slots WHERE institution_id = ' . institution_of_service($s));
-        make_slot(institution_of_service($s), 30, 2);
-    }
-    // standing in Campanhã (41.148, -8.585): Campanhã is nearest
-    $q = DropoffPoints::parseQuery(['lat' => '41.148', 'lng' => '-8.585'])['query'];
+    $serviceId = service_id_by_name('Drop off containers at a staffed point');
+    $campanha = api_point_id('Staffed point – Campanhã');
+    // standing in Campanhã (41.148, -8.585): Campanhã is the nearest point
+    $q = DropoffPoints::parseQuery(['lat' => '41.148', 'lng' => '-8.585', 'limit' => '20'])['query'];
     $points = DropoffPoints::build(api_rows(), $q, 'https://x');
     assertSame('Staffed point – Campanhã', $points[0]['name']);
     assertTrue($points[0]['distance_m'] < 100);
-    assertTrue($points[1]['distance_m'] > 1000);
-    // now fill Campanhã: it must drop behind the point that still has places
-    $slotId = (int) $pdo->query('SELECT id FROM time_slots WHERE institution_id = ' . institution_of_service($campanhaService) . ' LIMIT 1')->fetchColumn();
-    $pdo->exec('UPDATE time_slots SET capacity = 1 WHERE id = ' . $slotId);
-    $pdo->exec('DELETE FROM time_slots WHERE institution_id = ' . institution_of_service($campanhaService) . ' AND id <> ' . $slotId);
-    (new BookingService($pdo))->book(make_user(), $campanhaService, $slotId, '0-50', 'cash');
+    // among the points that have places, the distance only grows (full points are put last by rule)
+    $withPlaces = array_filter($points, function ($p) { return $p['free_places'] > 0; });
+    $d = array_column($withPlaces, 'distance_m');
+    $sorted = $d;
+    sort($sorted);
+    assertSame($sorted, $d, 'distances increase');
+    // now fill Campanhã completely: it must drop to the end, behind every point that still has places
+    api_clear_slots($campanha);
+    $slot = make_slot($campanha, 30, 1);
+    (new BookingService($pdo))->book(make_user(), $serviceId, $slot, '0-50', 'cash');
     $points = DropoffPoints::build(api_rows(), $q, 'https://x');
-    assertSame('Staffed point – Centro', $points[0]['name']);
+    assertTrue($points[0]['name'] !== 'Staffed point – Campanhã');
+    // every point without places sits after every point with places (other tests may have filled others too)
+    $seenFull = false;
+    foreach ($points as $p) {
+        if ($p['free_places'] === 0) {
+            $seenFull = true;
+        } else {
+            assertTrue(!$seenFull, 'a point with places comes after a full one: ' . $p['name']);
+        }
+    }
+    $names = array_column(array_filter($points, function ($p) { return $p['free_places'] === 0; }), 'name');
+    assertTrue(in_array('Staffed point – Campanhã', $names, true));
 });
 
 test('the limit cuts the list', function () {
     $q = DropoffPoints::parseQuery(['limit' => '1'])['query'];
     assertSame(1, count(DropoffPoints::build(api_rows(), $q, 'https://x')));
+    assertSame(10, count(DropoffPoints::build(api_rows(), DropoffPoints::parseQuery([])['query'], 'https://x')), 'default limit is 10');
 });
 
 test('the machine lookup service is not a drop-off point', function () {
