@@ -10,4 +10,6 @@ FROM institutions i
 CROSS JOIN generate_series(0, 20) AS d(n)
 CROSS JOIN generate_series(0, 15) AS t(n)
 WHERE EXTRACT(ISODOW FROM (CURRENT_DATE + d.n)) < 6
+  -- only institutions that offer at least one service needing an appointment
+  AND EXISTS (SELECT 1 FROM services s WHERE s.institution_id = i.id AND s.requires_appointment)
 ON CONFLICT (institution_id, starts_at) DO NOTHING;

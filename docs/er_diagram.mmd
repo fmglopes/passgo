@@ -1,0 +1,95 @@
+---
+title: PASS GO — Modelo de dados (PostgreSQL)
+---
+erDiagram
+  direction LR
+  users {
+    int id PK
+    varchar name
+    varchar email UK "unique, case-insensitive"
+    varchar password_hash "bcrypt"
+    timestamptz created_at
+  }
+  categories {
+    int id PK
+    varchar name UK
+    varchar slug UK
+  }
+  institutions {
+    int id PK
+    varchar name
+    varchar address
+    varchar city
+    varchar phone
+    varchar opening_hours
+    varchar website
+  }
+  services {
+    int id PK
+    int institution_id FK
+    int category_id FK
+    varchar name
+    varchar summary
+    text description
+    int estimated_minutes "> 0"
+    bool requires_appointment
+  }
+  documents {
+    int id PK
+    varchar name UK
+    varchar description
+  }
+  service_documents {
+    int service_id PK, FK
+    int document_id PK, FK
+    bool is_required
+    varchar note
+  }
+  guide_steps {
+    int id PK
+    int service_id FK
+    int position "UK with service_id, > 0"
+    varchar title
+    text description
+  }
+  user_document_checks {
+    int user_id PK, FK
+    int service_id PK, FK
+    int document_id PK, FK
+    timestamptz checked_at
+  }
+  user_step_progress {
+    int user_id PK, FK
+    int step_id PK, FK
+    timestamptz completed_at
+  }
+  time_slots {
+    int id PK
+    int institution_id FK
+    timestamptz starts_at "UK with institution_id"
+    int capacity "> 0"
+  }
+  appointments {
+    int id PK
+    int user_id FK
+    int service_id FK
+    int slot_id FK
+    varchar ticket_code UK "PG-XXXXXX"
+    varchar status "booked, cancelled, completed"
+    timestamptz created_at
+    timestamptz cancelled_at
+  }
+
+  institutions ||--|{ services : "oferece (1 : N)"
+  categories ||--o{ services : "classifica (1 : N)"
+  institutions ||--o{ time_slots : "tem horários (1 : N)"
+  services ||--|{ guide_steps : "tem passos (1 : N)"
+  services ||--o{ service_documents : "exige (1 : N)"
+  documents ||--o{ service_documents : "é exigido em (1 : N)"
+  service_documents ||--o{ user_document_checks : "marcado como pronto (1 : N)"
+  guide_steps ||--o{ user_step_progress : "concluído (1 : N)"
+  users ||--o{ user_document_checks : "marca (1 : N)"
+  users ||--o{ user_step_progress : "conclui (1 : N)"
+  users ||--o{ appointments : "reserva (1 : N)"
+  services ||--o{ appointments : "reservado para (1 : N)"
+  time_slots ||--o{ appointments : "ocupado por (1 : N)"

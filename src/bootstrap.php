@@ -18,6 +18,7 @@ require __DIR__ . '/helpers.php';
 require PASSGO_ROOT . '/templates/icons.php';
 require PASSGO_ROOT . '/templates/components.php';
 require PASSGO_ROOT . '/templates/layout.php';
+require PASSGO_ROOT . '/templates/rvolta.php';
 
 date_default_timezone_set((string) config('app.timezone', 'Europe/Lisbon'));
 
@@ -28,7 +29,8 @@ if (config('app.debug')) {
     ini_set('display_errors', '0');
 }
 
-if (PHP_SAPI !== 'cli') {
+// The REST API (public/api/) defines PASSGO_API first: it answers JSON and never opens a session or a cookie.
+if (PHP_SAPI !== 'cli' && !defined('PASSGO_API')) {
     // Friendly error page; technical details only go to the error log.
     set_exception_handler(function ($e) {
         error_log('PASS GO error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());

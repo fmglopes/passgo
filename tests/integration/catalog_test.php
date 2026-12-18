@@ -98,7 +98,8 @@ test('no match returns an empty list; wildcard characters are literal', function
     assertSame([], $repo->search('zzzz-not-a-service'));
     assertSame([], $repo->search('%'), 'a lone % must not match everything');
     assertSame([], $repo->search("'; DROP TABLE services; --"));
-    assertSame(7, count($repo->search('')), 'all seeded services are listed without filters');
+    // 7 original services + 3 added by migration 002 (R/Volta integration).
+    assertSame(10, count($repo->search('')), 'all seeded services are listed without filters');
 });
 
 test('service detail includes institution address, hours and phone', function () {

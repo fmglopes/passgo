@@ -58,8 +58,9 @@ class ServiceRepository
     {
         $st = $this->pdo->prepare(
             'SELECT s.id, s.name, s.summary, s.description, s.estimated_minutes, s.requires_appointment,
-                    s.institution_id, c.id AS category_id, c.name AS category_name,
-                    i.name AS institution_name, i.address, i.city, i.phone, i.opening_hours, i.website
+                    s.institution_id, s.integration, c.id AS category_id, c.name AS category_name,
+                    i.name AS institution_name, i.address, i.city, i.phone, i.opening_hours, i.website,
+                    i.latitude, i.longitude, i.retailer
                FROM services s
                JOIN categories c   ON c.id = s.category_id
                JOIN institutions i ON i.id = s.institution_id
@@ -67,6 +68,18 @@ class ServiceRepository
         );
         $st->execute([':id' => $id]);
         return $st->fetch() ?: null;
+    }
+
+    /** Services marked for an integration, e.g. 'rvolta_dropoff'. Used to link to the bookable ones. */
+    public function byIntegration(string $integration): array
+    {
+        $st = $this->pdo->prepare(
+            'SELECT s.id, s.name, i.name AS institution_name
+               FROM services s JOIN institutions i ON i.id = s.institution_id
+              WHERE s.integration = :k ORDER BY s.name'
+        );
+        $st->execute([':k' => $integration]);
+        return $st->fetchAll();
     }
 
     /** A few services to show on the home page. */

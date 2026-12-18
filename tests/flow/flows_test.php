@@ -330,3 +330,46 @@ test('form fields have labels', function () {
         assertContains('<label for="' . $field . '">', $body);
     }
 });
+
+section('Flows: staffed drop-off ticket with quantity and payment (Assignment 3)');
+
+test('the form offers voucher and loyalty card only at the supermarket point', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler', unique_email('rec'), 'password123');
+    $centro = $b->get('book.php?service=' . service_id_by_name('Drop off containers – Centro point'));
+    assertContains('How do you want to be paid?', $centro['body']);
+    assertContains('Voucher for Continente', $centro['body']);
+    assertContains('Credit on the Continente loyalty card', $centro['body']);
+    $campanha = $b->get('book.php?service=' . service_id_by_name('Drop off containers – Campanhã point'));
+    assertContains('How do you want to be paid?', $campanha['body']);
+    assertContains('Bank transfer (Multibanco)', $campanha['body']);
+    assertNotContains('Voucher for', $campanha['body']);
+    assertNotContains('loyalty card', str_replace('loyalty card, so', '', $campanha['body']));
+});
+
+test('book a drop-off with quantity and payment and see both on the ticket', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Two', unique_email('rec2'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers – Centro point');
+    $page = $b->get('book.php?service=' . $serviceId);
+    assertTrue(preg_match('/<input type="radio" name="slot_id" value="(\d+)">/', $page['body'], $m) === 1, 'a free slot');
+    $r = $b->submit('book.php?service=' . $serviceId, 'book.php', [
+        'service' => $serviceId, 'slot_id' => $m[1], 'units_band' => '200-500', 'payout_method' => 'voucher',
+    ]);
+    assertContains('Your ticket is booked.', $r['body']);
+    assertContains('200 to 500', $r['body']);
+    assertContains('Voucher for Continente', $r['body']);
+});
+
+test('sending a payment method the point does not offer shows a message and books nothing', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $b->register('Recycler Three', unique_email('rec3'), 'password123');
+    $serviceId = service_id_by_name('Drop off containers – Campanhã point');
+    $page = $b->get('book.php?service=' . $serviceId);
+    assertTrue(preg_match('/<input type="radio" name="slot_id" value="(\d+)">/', $page['body'], $m) === 1, 'a free slot');
+    $r = $b->submit('book.php?service=' . $serviceId, 'book.php', [
+        'service' => $serviceId, 'slot_id' => $m[1], 'units_band' => '0-50', 'payout_method' => 'voucher',
+    ]);
+    assertContains('not offered at this point', $r['body']);
+    assertNotContains('Your ticket is booked.', $r['body']);
+});

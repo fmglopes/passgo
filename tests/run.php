@@ -46,6 +46,7 @@ if (!$unitOnly) {
     if ($withFlows) {
         [$server, $GLOBALS['BASE']] = start_test_server();
         require __DIR__ . '/flow/flows_test.php';
+        require __DIR__ . '/flow/api_flow_test.php';
     }
 }
 

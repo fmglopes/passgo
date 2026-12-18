@@ -5,6 +5,8 @@ use PassGo\Auth;
 use PassGo\Csrf;
 use PassGo\Database;
 use PassGo\Flash;
+use PassGo\Integration\PayoutMethod;
+use PassGo\Integration\UnitsBand;
 use PassGo\Repository\ServiceRepository;
 use PassGo\Repository\SlotRepository;
 use PassGo\Service\BookingException;
@@ -28,8 +30,10 @@ if (is_post()) {
         Flash::add('error', 'Please choose a time slot first.');
         redirect('book.php?service=' . (int) $service['id']);
     }
+    $band = input_str('units_band', 'POST');
+    $payout = input_str('payout_method', 'POST');
     try {
-        $appointmentId = (new BookingService($pdo))->book((int) $user['id'], (int) $service['id'], $slotId);
+        $appointmentId = (new BookingService($pdo))->book((int) $user['id'], (int) $service['id'], $slotId, $band !== '' ? $band : null, $payout !== '' ? $payout : null);
     } catch (BookingException $e) {
         Flash::add('error', $e->getMessage());
         redirect('book.php?service=' . (int) $service['id']);
@@ -107,6 +111,27 @@ page_header('Book: ' . $service['name'], ['active' => 'appointments', 'back' => 
                     </details>
                 <?php $first = false; endforeach; ?>
             </fieldset>
+            <?php if ($service['integration'] === 'rvolta_dropoff'): ?>
+                <fieldset class="units">
+                    <legend>Roughly how many containers will you bring?</legend>
+                    <p class="hint">It does not have to be exact. It only helps the point to prepare.</p>
+                    <?php foreach (UnitsBand::LABELS as $value => $label): ?>
+                        <label class="choice"><input type="radio" name="units_band" value="<?= e($value) ?>" required> <span><?= e($label) ?></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <fieldset class="units">
+                    <legend>How do you want to be paid?</legend>
+                    <?php if (!empty($service['retailer'])): ?>
+                        <p class="hint">This point is at <?= e(PayoutMethod::retailerLabel($service['retailer'])) ?>, so you can also take a voucher or credit on the loyalty card.</p>
+                    <?php else: ?>
+                        <p class="hint">This point is not inside a supermarket, so the options are cash or bank transfer.</p>
+                    <?php endif; ?>
+                    <?php foreach (PayoutMethod::allowedFor($service['retailer'] ?? null) as $method): ?>
+                        <label class="choice"><input type="radio" name="payout_method" value="<?= e($method) ?>" required> <span><?= e(PayoutMethod::label($method, $service['retailer'] ?? null)) ?></span></label>
+                    <?php endforeach; ?>
+                    <p class="hint">Payment details are given at the desk. PASS GO does not store bank data.</p>
+                </fieldset>
+            <?php endif; ?>
             <div class="actions">
                 <button class="btn btn-primary" type="submit"><?= icon('ticket', 18) ?> Confirm booking</button>
             </div>

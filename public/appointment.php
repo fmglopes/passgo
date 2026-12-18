@@ -4,6 +4,9 @@ require __DIR__ . '/../src/bootstrap.php';
 use PassGo\Auth;
 use PassGo\Csrf;
 use PassGo\Database;
+use PassGo\Integration\RVoltaClient;
+use PassGo\Integration\PayoutMethod;
+use PassGo\Integration\UnitsBand;
 use PassGo\Repository\AppointmentRepository;
 use PassGo\Service\ProgressService;
 
@@ -34,6 +37,12 @@ page_header('Ticket ' . $a['ticket_code'], ['active' => 'appointments', 'back' =
         <div><dt>Time</dt><dd><?= e(fmt_time($a['starts_at'])) ?></dd></div>
         <div><dt>Where</dt><dd><?= e($a['institution_name']) ?><br><?= e($a['address']) ?>, <?= e($a['city']) ?></dd></div>
         <div><dt>Opening hours</dt><dd><?= e($a['opening_hours']) ?></dd></div>
+        <?php if ($a['units_band'] !== null): ?>
+            <div><dt>Containers</dt><dd><?= e(UnitsBand::label($a['units_band'])) ?> (approximate)</dd></div>
+        <?php endif; ?>
+        <?php if (!empty($a['payout_method'])): ?>
+            <div><dt>Payment</dt><dd><?= e(PayoutMethod::label($a['payout_method'], $a['retailer'] ?? null)) ?></dd></div>
+        <?php endif; ?>
     </dl>
     <p class="ticket-tip">Arrive about 10 minutes early and show this code at the desk.</p>
 </section>
@@ -52,6 +61,16 @@ page_header('Ticket ' . $a['ticket_code'], ['active' => 'appointments', 'back' =
         <?php endif; ?>
     </section>
 <?php endif; ?>
+
+<?php
+// Optional extra: the nearest deposit-return machine with space (silent if R/Volta is off or down).
+if ($canCancel && $a['latitude'] !== null && (string) config('rvolta.base_url') !== '') {
+    $near = RVoltaClient::fromConfig()->points([
+        'limit' => 5, 'lat' => round((float) $a['latitude'], 4), 'lng' => round((float) $a['longitude'], 4),
+    ]);
+    echo rvolta_ticket_suggestion($near, $a['institution_name']);
+}
+?>
 
 <?php if ($canCancel): ?>
     <details class="confirm">

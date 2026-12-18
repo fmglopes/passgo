@@ -5,6 +5,7 @@ use PassGo\Auth;
 use PassGo\Csrf;
 use PassGo\Database;
 use PassGo\Flash;
+use PassGo\Integration\RVoltaClient;
 use PassGo\Repository\GuideRepository;
 use PassGo\Repository\ServiceRepository;
 use PassGo\Service\ProgressService;
@@ -35,6 +36,25 @@ if ($user) {
 }
 $steps = (new GuideRepository($pdo))->steps((int) $service['id']);
 
+// R/Volta: nearest automatic machines, by default around the institution (works without JavaScript).
+$machines = null;
+$dropoffServices = [];
+if ($service['integration'] === 'rvolta_find') {
+    $lat = input_coord('lat', 90);
+    $lng = input_coord('lng', 180);
+    if ($lat === null || $lng === null) {
+        $lat = $service['latitude'] !== null ? (float) $service['latitude'] : null;
+        $lng = $service['longitude'] !== null ? (float) $service['longitude'] : null;
+    }
+    $query = ['limit' => 10];
+    if ($lat !== null && $lng !== null) {
+        $query['lat'] = round($lat, 4);
+        $query['lng'] = round($lng, 4);
+    }
+    $machines = RVoltaClient::fromConfig()->points($query);
+    $dropoffServices = (new ServiceRepository($pdo))->byIntegration('rvolta_dropoff');
+}
+
 page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
 ?>
 <article>
@@ -63,6 +83,10 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
             <p class="detail"><?= icon('phone', 18) ?><span><a href="tel:<?= e(preg_replace('/[^+\d]/', '', $service['phone'])) ?>"><?= e($service['phone']) ?></a></span></p>
         <?php endif; ?>
     </section>
+
+    <?php if ($machines !== null): ?>
+        <?= rvolta_machines_panel($machines, $dropoffServices) ?>
+    <?php endif; ?>
 
     <section class="panel" id="documents" aria-labelledby="docs-h">
         <h2 id="docs-h">Documents you need</h2>

@@ -1,6 +1,8 @@
 <?php
 namespace PassGo\Service;
 
+use PassGo\Integration\PayoutMethod;
+use PassGo\Integration\UnitsBand;
 use PassGo\Repository\AppointmentRepository;
 use PassGo\Repository\ServiceRepository;
 use PassGo\Repository\SlotRepository;
@@ -39,7 +41,7 @@ class BookingService
      *
      * @throws BookingException when a rule is not satisfied
      */
-    public function book(int $userId, int $serviceId, int $slotId): int
+    public function book(int $userId, int $serviceId, int $slotId, ?string $unitsBand = null, ?string $payoutMethod = null): int
     {
         $this->pdo->beginTransaction();
         try {
@@ -49,6 +51,22 @@ class BookingService
             }
             if (!$service['requires_appointment']) {
                 throw new BookingException('This service does not need an appointment. You can simply walk in.');
+            }
+            // Drop-off tickets must say roughly how many containers and how the person wants to be paid;
+            // other tickets never carry either. A voucher or loyalty card needs a point inside a supermarket.
+            if ($service['integration'] === 'rvolta_dropoff') {
+                if (!UnitsBand::isValid($unitsBand)) {
+                    throw new BookingException('Please say roughly how many containers you will bring.');
+                }
+                if ($payoutMethod === null || $payoutMethod === '') {
+                    throw new BookingException('Please choose how you want to be paid.');
+                }
+                if (!PayoutMethod::isAllowed($payoutMethod, $service['retailer'] ?? null)) {
+                    throw new BookingException('That way of being paid is not offered at this point. Please choose another one.');
+                }
+            } else {
+                $unitsBand = null;
+                $payoutMethod = null;
             }
 
             $slot = $this->slots->lock($slotId);
@@ -69,7 +87,7 @@ class BookingService
             }
 
             $code = $this->uniqueTicketCode();
-            $id = $this->appointments->create($userId, $serviceId, $slotId, $code);
+            $id = $this->appointments->create($userId, $serviceId, $slotId, $code, $unitsBand, $payoutMethod);
             $this->pdo->commit();
             return $id;
         } catch (BookingException $e) {

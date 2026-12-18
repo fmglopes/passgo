@@ -8,3 +8,11 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false   # paste your Neon connection string in the Render dashboard
+      - key: RVOLTA_BASE_URL
+        sync: false   # R/Volta API address, e.g. https://r-volta.vercel.app (no trailing slash). Empty = integration off.
+      - key: RVOLTA_API_KEY
+        sync: false   # secret key agreed with the R/Volta side; never put it in the repository
+      - key: PASSGO_API_KEY
+        sync: false   # secret key R/Volta must send to read /api/v1/dropoff-points/ (can be the same string as RVOLTA_API_KEY or another one); never in the repository
+      - key: PASSGO_PUBLIC_URL
+        sync: false   # optional: the public address of PASS GO, e.g. https://passgo-cxdv.onrender.com (Render also provides it by itself)

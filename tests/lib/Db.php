@@ -19,6 +19,8 @@ function reset_database(): void
     $pdo = test_pdo();
     $pdo->exec(file_get_contents(PASSGO_ROOT . '/database/schema.sql'));
     $pdo->exec(file_get_contents(PASSGO_ROOT . '/database/seed.sql'));
+    \PassGo\Migrator::run($pdo);
+    $pdo->exec(file_get_contents(PASSGO_ROOT . '/database/topup_slots.sql'));
 }
 
 function unique_email(string $prefix = 'user'): string

@@ -385,3 +385,30 @@ p { margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
 }
+
+/* ------------------------------------------------ R/Volta: deposit-return machines */
+.badge-warn   { background: #FFF1D6; color: #6B4100; }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+
+.machine-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.machine { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px; background: var(--card); }
+.machine-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.machine-name { margin: 0; font-weight: 700; }
+.machine-sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.meter { height: 10px; background: #EFE1D4; border-radius: 999px; overflow: hidden; margin: 12px 0 6px; }
+.meter span { display: block; height: 100%; border-radius: 999px; background: var(--ok-ink); }
+.machine-warning .meter span { background: #9A5B00; }
+.machine-full .meter span { background: var(--danger); }
+.machine-fill { margin: 0; font-size: .9rem; }
+.machine-note { margin: 8px 0 0; font-size: .92rem; }
+.machine-warning { border-color: #E3B76A; }
+.machine-full, .machine-unavailable { background: #F7F2EC; }
+.machine-advice { margin: 0 0 8px; }
+
+.units { border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
+.units legend { font-weight: 700; font-size: 1.15rem; margin: 8px 0 6px; padding: 0; }
+.hint { margin: 0 0 10px; color: var(--muted); font-size: .92rem; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; margin: 0 0 8px;
+          border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--card); cursor: pointer; }
+.choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.choice:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }

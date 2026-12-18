@@ -13,9 +13,10 @@ class AppointmentRepository
     }
 
     private const SELECT = "SELECT a.id, a.user_id, a.ticket_code, a.status, a.created_at, a.cancelled_at,
-               a.service_id, a.slot_id, t.starts_at, (t.starts_at > now()) AS is_upcoming,
+               a.service_id, a.slot_id, a.units_band, a.payout_method, i.retailer, t.starts_at, (t.starts_at > now()) AS is_upcoming,
                s.name AS service_name, s.estimated_minutes,
-               i.name AS institution_name, i.address, i.city, i.opening_hours, i.phone
+               i.name AS institution_name, i.address, i.city, i.opening_hours, i.phone,
+               i.latitude, i.longitude
           FROM appointments a
           JOIN time_slots t   ON t.id = a.slot_id
           JOIN services s     ON s.id = a.service_id
@@ -93,12 +94,12 @@ class AppointmentRepository
         return (bool) $st->fetchColumn();
     }
 
-    public function create(int $userId, int $serviceId, int $slotId, string $ticketCode): int
+    public function create(int $userId, int $serviceId, int $slotId, string $ticketCode, ?string $unitsBand = null, ?string $payoutMethod = null): int
     {
         $st = $this->pdo->prepare(
-            'INSERT INTO appointments (user_id, service_id, slot_id, ticket_code) VALUES (:u, :s, :t, :c) RETURNING id'
+            'INSERT INTO appointments (user_id, service_id, slot_id, ticket_code, units_band, payout_method) VALUES (:u, :s, :t, :c, :b, :p) RETURNING id'
         );
-        $st->execute([':u' => $userId, ':s' => $serviceId, ':t' => $slotId, ':c' => $ticketCode]);
+        $st->execute([':u' => $userId, ':s' => $serviceId, ':t' => $slotId, ':c' => $ticketCode, ':b' => $unitsBand, ':p' => $payoutMethod]);
         return (int) $st->fetchColumn();
     }
 

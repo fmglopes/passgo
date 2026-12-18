@@ -9,6 +9,8 @@ function config(?string $key = null, $default = null)
         $cfg = [
             'db'  => ['host' => 'localhost', 'port' => 5432, 'name' => 'passgo', 'user' => 'passgo', 'password' => '', 'schema' => null],
             'app' => ['debug' => false, 'timezone' => 'Europe/Lisbon'],
+            // R/Volta integration (REST client). Leave base_url empty to switch it off.
+            'rvolta' => ['base_url' => '', 'api_key' => '', 'connect_timeout' => 1, 'timeout' => 3, 'cache_ttl' => 60, 'stale_max' => 3600],
         ];
         $file = PASSGO_ROOT . '/config/config.php';
         if (is_file($file)) {
@@ -34,6 +36,12 @@ function config(?string $key = null, $default = null)
                         $cfg['db']['sslmode'] = (string) $q['sslmode'];
                     }
                 }
+            }
+        }
+        foreach (['base_url' => 'RVOLTA_BASE_URL', 'api_key' => 'RVOLTA_API_KEY', 'cache_ttl' => 'RVOLTA_CACHE_TTL'] as $k => $name) {
+            $v = getenv($name);
+            if ($v !== false && $v !== '') {
+                $cfg['rvolta'][$k] = $v;
             }
         }
         $env['sslmode'] = 'PASSGO_DB_SSLMODE';
@@ -141,6 +149,16 @@ function input_int(string $key, string $source = 'GET'): ?int
         return null;
     }
     return (int) $bag[$key];
+}
+
+/** Read a decimal coordinate from $_GET (e.g. 41.1496); null when missing, malformed or out of range. */
+function input_coord(string $key, float $max): ?float
+{
+    if (!isset($_GET[$key]) || !is_string($_GET[$key]) || !preg_match('/^-?\d{1,3}(\.\d{1,8})?$/', $_GET[$key])) {
+        return null;
+    }
+    $v = (float) $_GET[$key];
+    return abs($v) <= $max ? $v : null;
 }
 
 /** Read a trimmed string from $_GET or $_POST. */
