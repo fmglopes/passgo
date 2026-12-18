@@ -36,6 +36,11 @@ if ($user) {
     $summary = ProgressService::summarizeSteps((new GuideRepository($pdo))->steps((int) $service['id']), []);
 }
 
+if (empty($summary['steps']) && !is_post()) {
+    // a service with nothing to prepare has no guide: send the person to the service page
+    redirect('service.php?id=' . (int) $service['id']);
+}
+
 page_header('Guide: ' . $service['name'], ['active' => 'search', 'back' => 'service.php?id=' . (int) $service['id'], 'heading' => $service['name']]);
 ?>
 <h1>Step-by-step guide</h1>

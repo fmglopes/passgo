@@ -74,7 +74,9 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
     </div>
 
     <div class="actions">
+        <?php if ($steps): ?>
         <a class="btn btn-primary" href="<?= e(url('guide.php?id=' . (int) $service['id'])) ?>">Start guide <?= icon('chevron', 18) ?></a>
+        <?php endif; ?>
         <?php if ($service['requires_appointment']): ?>
             <a class="btn btn-secondary" href="<?= e(url('book.php?service=' . (int) $service['id'])) ?>"><?= icon('ticket', 18) ?> Book an appointment</a>
         <?php endif; ?>
@@ -83,7 +85,7 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
     <?php if ($service['integration'] === 'rvolta_dropoff'): ?>
     <section class="panel" aria-labelledby="where-h">
         <h2 id="where-h">Where and when</h2>
-        <p class="detail"><?= icon('pin', 18) ?><span>You choose the staffed point when you book: <strong><?= (int) $pointCount ?> points</strong> in the area, each with its own times and free places.</span></p>
+        <p class="detail"><?= icon('pin', 18) ?><span>You choose the staffed point when you book: <strong><?= (int) $pointCount ?> points</strong> in the area, each with its own address, opening hours and times.</span></p>
         <p class="detail"><?= icon('clock', 18) ?><span>Opening hours are shown for each point.</span></p>
     </section>
     <?php else: ?>
@@ -102,6 +104,7 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
         <?= rvolta_machines_panel($machines, $dropoffServices) ?>
     <?php endif; ?>
 
+    <?php if ($docs['documents']): ?>
     <section class="panel" id="documents" aria-labelledby="docs-h">
         <h2 id="docs-h">Documents you need</h2>
         <?php if ($docs['required_total'] > 0): ?>
@@ -159,7 +162,9 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
             </div>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($steps): ?>
     <section class="panel" aria-labelledby="steps-h">
         <h2 id="steps-h">How it works</h2>
         <ol class="step-preview">
@@ -169,5 +174,9 @@ page_header($service['name'], ['active' => 'search', 'back' => 'services.php']);
         </ol>
         <a class="btn btn-secondary btn-sm" href="<?= e(url('guide.php?id=' . (int) $service['id'])) ?>">Open the full guide</a>
     </section>
+    <?php endif; ?>
+    <?php if (!$docs['documents'] && !$steps): ?>
+        <p class="detail"><?= icon('check', 18) ?><span>Nothing to prepare for this service: no documents are needed.</span></p>
+    <?php endif; ?>
 </article>
 <?php page_footer();

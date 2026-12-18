@@ -19,6 +19,7 @@ class PayoutMethod
         'continente' => 'Continente',
         'pingo_doce' => 'Pingo Doce',
         'lidl'       => 'Lidl',
+        'spar'       => 'SPAR',
     ];
 
     public static function retailerLabel(?string $retailer): string

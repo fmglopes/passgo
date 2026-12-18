@@ -28,6 +28,14 @@ if (!Clusters::isValid($cluster) || $cat !== null) {
 $categories = $repo->categories();
 $groups = Clusters::group($categories);
 $results = $repo->search($q, $cat, $booking !== '' ? $booking : null, $cluster !== '' ? $cluster : null);
+// "Documents" and "Guide" shortcuts only list services that have something to show.
+if ($go !== '') {
+    $table = $go === 'guide' ? 'guide_steps' : 'service_documents';
+    $with = array_map('intval', Database::pdo()->query('SELECT DISTINCT service_id FROM ' . $table)->fetchAll(\PDO::FETCH_COLUMN));
+    $results = array_values(array_filter($results, function ($r) use ($with) {
+        return in_array((int) $r['id'], $with, true);
+    }));
+}
 
 // Where each card leads depends on what the user came to do.
 function service_target(int $id, string $go): string
@@ -62,12 +70,24 @@ $hint = [
 ][$go] ?? '';
 
 $filtering = $q !== '' || $cat !== null || $cluster !== '' || $booking !== '';
+// The first screen shows only the themes; the services are inside each theme (or in a search).
+$overview = !$filtering;
 
 page_header('Services', ['active' => 'search']);
 ?>
+<?php if ($overview): ?>
 <h1>Public services</h1>
-<?php if ($hint !== ''): ?>
-    <p class="lead"><?= e($hint) ?></p>
+<p class="lead"><?= $hint !== '' ? e($hint) : 'Choose a theme to see its services.' ?></p>
+<?php else: ?>
+<?php if ($cluster !== ''): ?>
+    <p class="eyebrow"><a href="<?= e(services_link(['q' => '', 'category' => null, 'cluster' => '', 'booking' => ''])) ?>">&larr; All themes</a></p>
+    <h1 class="cluster-title <?= e(Clusters::cssClass($cluster)) ?>"><span class="dot" aria-hidden="true"></span><?= e(Clusters::label($cluster)) ?></h1>
+    <p class="lead"><?= e(Clusters::blurb($cluster)) ?></p>
+<?php else: ?>
+    <p class="eyebrow"><a href="<?= e(services_link(['q' => '', 'category' => null, 'cluster' => '', 'booking' => ''])) ?>">&larr; All themes</a></p>
+    <h1>Public services</h1>
+    <?php if ($hint !== ''): ?><p class="lead"><?= e($hint) ?></p><?php endif; ?>
+<?php endif; ?>
 <?php endif; ?>
 
 <form class="search" action="<?= e(url('services.php')) ?>" method="get" role="search">
@@ -81,23 +101,21 @@ page_header('Services', ['active' => 'search']);
     <button class="btn btn-primary btn-sm" type="submit">Search</button>
 </form>
 
-<nav class="themes" aria-label="Categories, grouped by theme">
-    <a class="chip chip-all<?= ($cat === null && $cluster === '') ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => null, 'cluster' => ''])) ?>"<?= ($cat === null && $cluster === '') ? ' aria-current="true"' : '' ?>>All</a>
-    <?php foreach ($groups as $key => $group): ?>
-        <?php $themeActive = $cluster === $key; ?>
-        <div class="theme <?= e(Clusters::cssClass($key)) ?>" role="group" aria-label="<?= e($group['label']) ?>">
-            <?php if ($key !== 'none'): ?>
-                <a class="theme-label<?= $themeActive ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => null, 'cluster' => $key])) ?>"<?= $themeActive ? ' aria-current="true"' : '' ?>><span class="dot" aria-hidden="true"></span><?= e($group['label']) ?></a>
-            <?php endif; ?>
-            <div class="theme-chips">
-                <?php foreach ($group['categories'] as $c): ?>
-                    <?php $isActive = $cat === (int) $c['id']; ?>
-                    <a class="chip<?= $isActive ? ' is-active' : '' ?>" href="<?= e(services_link(['category' => (int) $c['id']])) ?>"<?= $isActive ? ' aria-current="true"' : '' ?>><?= e($c['name']) ?></a>
-                <?php endforeach; ?>
-            </div>
-        </div>
+<?php if ($overview): ?>
+<nav class="cluster-tiles" aria-label="Themes">
+    <?php foreach (Clusters::ALL as $key => $label): ?>
+        <?php $n = count($repo->search('', null, null, $key)); ?>
+        <a class="cluster-tile <?= e(Clusters::cssClass($key)) ?>" href="<?= e(services_link(['cluster' => $key])) ?>">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="cluster-tile-text">
+                <strong><?= e($label) ?></strong>
+                <span><?= e(Clusters::blurb($key)) ?></span>
+            </span>
+            <span class="cluster-count"><?= $n ?> <?= $n === 1 ? 'service' : 'services' ?></span>
+        </a>
     <?php endforeach; ?>
 </nav>
+<?php else: ?>
 
 <div class="seg" role="group" aria-label="Booking">
     <?php foreach (['' => 'Any', 'required' => 'Needs a booking', 'none' => 'No booking needed'] as $value => $label): ?>
@@ -107,20 +125,21 @@ page_header('Services', ['active' => 'search']);
 
 <p class="result-count" role="status">
     <?= count($results) ?> <?= count($results) === 1 ? 'service' : 'services' ?> found<?= $q !== '' ? ' for “' . e($q) . '”' : '' ?>
-    <?php if ($filtering): ?> · <a href="<?= e(services_link(['q' => '', 'category' => null, 'cluster' => '', 'booking' => ''])) ?>">Clear filters</a><?php endif; ?>
+    <?php if ($q !== '' || $booking !== '' || $cat !== null): ?> · <a href="<?= e(services_link(['q' => '', 'category' => null, 'booking' => ''])) ?>">Clear filters</a><?php endif; ?>
 </p>
 
 <?php if (!$results): ?>
     <div class="empty-state">
         <h2>No services found</h2>
         <p>Try a different word, or remove the filters.</p>
-        <a class="btn btn-secondary" href="<?= e(url('services.php')) ?>">Show all services</a>
+        <a class="btn btn-secondary" href="<?= e(url('services.php')) ?>">Back to the themes</a>
     </div>
 <?php else: ?>
-    <div class="list list-grid">
+    <div class="list list-grid <?= $cluster !== '' ? e(Clusters::cssClass($cluster)) : '' ?>">
         <?php foreach ($results as $s): ?>
             <?= service_card($s, service_target((int) $s['id'], $go)) ?>
         <?php endforeach; ?>
     </div>
+<?php endif; ?>
 <?php endif; ?>
 <?php page_footer();

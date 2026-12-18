@@ -1,5 +1,12 @@
 # Test plan — PASS GO ⇄ R/Volta integration
 
+> **Revision v8.** PASS GO: 155 tests. New or changed: 24 real points (all inside the Porto area, no duplicate names, no invented
+> points left), SPAR as a chain, search/filter/pages on real data, API order by distance, free places not shown, every theme has
+> 5 or more services, first screen = themes only, a theme page, search across themes, guide only where documents are needed
+> (and the guide page of a service without one leads back to the service), migrations 003-005 run twice without changes.
+> R/Volta: 45 API tests. New: only points up to 3 km (2.99 km in, 3.02 km out), the distance is measured by R/Volta (a wrong
+> `distance_m` is ignored), nearest first, limit applied after the 3 km rule, points without coordinates left out, lat/lng required (400).
+
 > **Revision v7.** One drop-off service with 14 points. New tests: slot of a non-point office refused; any point bookable and
 > the supermarket of THAT point decides payment; one active drop-off ticket per user whatever the point; point search
 > (town/name, `%` and SQL text are plain data), chain filter, A to Z vs nearest first with distance, pages of 8 and out-of-range

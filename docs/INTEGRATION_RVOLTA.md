@@ -1,5 +1,19 @@
 # Integration PASS GO ⇄ R/Volta — design draft v2 (Assignment 3, path: Integration)
 
+> **Revision v8 (18 Dec 2026): real points, themes first, 29 services.**
+> - **Real staffed points.** The 24 collection points are real shops (name, address, opening hours) from the project's list;
+>   their coordinates are taken from the "directions" link of each point (migration 005). The invented demo points are gone.
+>   Four are SPAR shops: SPAR is a new chain (`retailer = spar`) that can offer voucher / loyalty card; the others offer cash
+>   and bank transfer. Free places are no longer shown to the person (they added nothing); the API still carries them.
+> - **R/Volta only suggests points up to 3 km from the machine.** `GET /api/v1/dropoff-points` now REQUIRES `lat` and `lng`
+>   (the position of the machine). R/Volta asks PASS GO for the nearest 10, measures the distance itself from the points'
+>   coordinates (the `distance_m` sent by PASS GO is not trusted), keeps those at 3000 m or less, nearest first. A point with
+>   no usable coordinates is not suggested. The cards show the pictogram of a person handing in a bottle.
+> - **Menu.** The services page first shows only the five themes (with a line each and the number of services); the services
+>   are inside each theme. A search looks in all themes. Every theme has at least 5 services (29 in total, migration 005).
+> - **No guide where nothing is needed.** A service that needs no documents has no checklist and no guide (migration 005 removes
+>   those steps); its page says "Nothing to prepare".
+
 > **Revision v7 (18 Dec 2026): ONE drop-off service, many points.** The two separate "point" services were really one
 > thing: "hand in containers at a staffed point". There is now a single service ("Drop off containers at a staffed point",
 > 17 services in total) and the person chooses the point when booking: search by name or town, filter by supermarket chain,

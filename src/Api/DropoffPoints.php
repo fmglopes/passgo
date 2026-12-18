@@ -46,8 +46,8 @@ class DropoffPoints
     }
 
     /**
-     * Rows from DropoffPointRepository to the public shape. Points with free places come first;
-     * with lat+lng, nearer first (then by name). No personal data: only what the point publishes.
+     * Rows from DropoffPointRepository to the public shape. With lat+lng, nearest first;
+     * otherwise by name. No personal data: only what the point publishes.
      */
     public static function build(array $rows, array $query, string $baseUrl): array
     {
@@ -76,10 +76,6 @@ class DropoffPoints
             $out[] = $item;
         }
         usort($out, function ($a, $b) use ($query) {
-            $free = ($b['free_places'] > 0) <=> ($a['free_places'] > 0);
-            if ($free !== 0) {
-                return $free;
-            }
             if ($query['lat'] !== null) {
                 $d = ($a['distance_m'] ?? PHP_INT_MAX) <=> ($b['distance_m'] ?? PHP_INT_MAX);
                 if ($d !== 0) {

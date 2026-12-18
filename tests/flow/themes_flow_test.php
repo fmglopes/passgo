@@ -3,53 +3,88 @@
 
 section('Flows: themed menu, filters and home tiles');
 
-test('the menu is grouped by theme and every theme has its own colour class', function () {
+test('the first screen shows only the five themes, each with its colour, and no service cards', function () {
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php');
     foreach (['cl-identity', 'cl-money', 'cl-mobility', 'cl-care', 'cl-green'] as $class) {
-        assertContains('theme ' . $class, $r['body']);
+        assertContains('cluster-tile ' . $class, $r['body']);
     }
+    assertSame(5, substr_count($r['body'], 'class="cluster-tile '));
     assertContains('Recycling &amp; environment', $r['body']);
-    assertContains('17 services found', $r['body']);
+    assertContains('6 services', $r['body']);
+    assertNotContains('service-card', $r['body']);
+    assertNotContains('services found', $r['body']);
+    assertNotContains('Drop off containers at a staffed point', $r['body']);
 });
 
-test('choosing a recycling category marks it as selected inside the turquoise group, with a tick-style state', function () {
+test('a theme page lists its own services (at least 5), in the colour of the theme, with a way back', function () {
     $b = new Browser($GLOBALS['BASE']);
-    $id = test_pdo()->query("SELECT id FROM categories WHERE name = 'Recycling & deposit'")->fetchColumn();
-    $r = $b->get('services.php?category=' . $id);
-    assertTrue(preg_match('#<div class="theme cl-green".*?</div>\s*</div>#s', $r['body'], $m) === 1, 'turquoise group found');
-    assertTrue(preg_match('#class="chip is-active"[^>]*aria-current="true">Recycling &amp; deposit#', $m[0]) === 1, 'selected chip is in the green group');
-    assertContains('2 services found', $r['body']);
-    assertContains('Drop off containers at a staffed point', $r['body']);
-    assertNotContains('Apply for a passport', $r['body']);
+    foreach (['identity', 'money', 'mobility', 'care', 'green'] as $key) {
+        $r = $b->get('services.php?cluster=' . $key);
+        assertTrue(preg_match('/(\d+) services found/', $r['body'], $m) === 1, $key);
+        assertTrue((int) $m[1] >= 5, "$key has {$m[1]} services");
+        assertContains('cluster-title cl-' . $key, $r['body']);
+        assertContains('All themes', $r['body']);
+    }
+    $g = $b->get('services.php?cluster=green');
+    assertContains('6 services found', $g['body']);
+    assertContains('Drop off containers at a staffed point', $g['body']);
+    assertContains('Report illegal dumping', $g['body']);
+    assertNotContains('Apply for a passport', $g['body']);
+    assertNotContains('class="chip', $g['body']);
 });
 
-test('choosing a whole theme lists all its services and highlights the theme', function () {
-    $b = new Browser($GLOBALS['BASE']);
-    $r = $b->get('services.php?cluster=green');
-    assertContains('4 services found', $r['body']);
-    assertContains('Report illegal dumping', $r['body']);
-    assertContains('class="theme-label is-active"', $r['body']);
-    assertContains('Clear filters', $r['body']);
-});
-
-test('the booking filter keeps the theme and the search, and "Clear filters" resets everything', function () {
+test('the booking filter keeps the theme and the search, and "Clear filters" goes back to the whole theme', function () {
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php?cluster=green&booking=none');
-    assertContains('3 services found', $r['body']);
+    assertContains('5 services found', $r['body']);
     assertNotContains('Drop off containers at a staffed point', $r['body']);
     assertContains('cluster=green', html_entity_decode($r['body']));
-    $all = $b->get('services.php');
+    assertContains('Clear filters', $r['body']);
+    $all = $b->get('services.php?cluster=green');
     assertNotContains('Clear filters', $all['body']);
 });
 
-test('a strange theme or booking value is ignored and never shown back', function () {
+test('a search looks in every theme and has a way back to the themes', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $r = $b->get('services.php?q=certificate');
+    assertContains('Request a criminal record certificate', $r['body']);
+    assertContains('Residence certificate', $r['body']);
+    assertContains('All themes', $r['body']);
+});
+
+test('a strange theme or booking value is ignored, and never shown back', function () {
     $b = new Browser($GLOBALS['BASE']);
     $r = $b->get('services.php?cluster=%22%3E%3Cscript%3Ealert(1)%3C/script%3E&booking=%3Cb%3Ex');
     assertSame(200, $r['status']);
-    assertContains('17 services found', $r['body']);
+    assertContains('cluster-tile', $r['body']);   // back to the first screen
     assertNotContains('<script>alert(1)', $r['body']);
     assertNotContains('<b>x', $r['body']);
+});
+
+test('a service that needs no documents has no guide button, no checklist, and its guide page leads back to the service', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $id = service_id_by_name('Request a green-waste bin');
+    $r = $b->get('service.php?id=' . $id);
+    assertSame(200, $r['status']);
+    assertNotContains('Start guide', $r['body']);
+    assertNotContains('Documents you need', $r['body']);
+    assertContains('Nothing to prepare', $r['body']);
+    $g = $b->get('guide.php?id=' . $id);
+    assertSame(200, $g['status']);
+    assertContains('Request a green-waste bin', $g['body']);
+    assertNotContains('Guide:', $g['body']);
+    $with = $b->get('service.php?id=' . service_id_by_name('Request a criminal record certificate'));
+    assertContains('Start guide', $with['body']);
+    assertContains('Documents you need', $with['body']);
+});
+
+test('the guide shortcut only lists services that have a guide', function () {
+    $b = new Browser($GLOBALS['BASE']);
+    $r = $b->get('services.php?go=guide&q=waste');
+    assertNotContains('Request a green-waste bin', $r['body']);
+    $d = $b->get('services.php?go=documents&q=certificate');
+    assertContains('Request a criminal record certificate', $d['body']);
 });
 
 test('cards carry the colour of their theme, and the machine lookup says it has live data', function () {

@@ -16,6 +16,20 @@ class Clusters
         'green'    => 'Recycling & environment',
     ];
 
+    /** One short line under each theme on the services page. */
+    const BLURB = [
+        'identity' => 'Cards, passports, certificates and where you live',
+        'money'    => 'Taxes, social security and working for yourself',
+        'mobility' => 'Driving licences, vehicles and exams',
+        'care'     => 'Health, children and school',
+        'green'    => 'Containers, waste and the environment',
+    ];
+
+    public static function blurb(?string $key): string
+    {
+        return self::isValid($key) ? self::BLURB[$key] : '';
+    }
+
     public static function isValid($key): bool
     {
         return is_string($key) && isset(self::ALL[$key]);

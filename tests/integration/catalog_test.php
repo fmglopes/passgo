@@ -76,10 +76,10 @@ test('keyword search matches service names, case-insensitively', function () {
 
 test('keyword search also matches the institution name and the summary', function () {
     $repo = new ServiceRepository(test_pdo());
-    // Since migration 003 the tax office has two services (a self-employed registration was added).
+    // Since migration 003 the tax office has two services (more services were added).
     $atTaxOffice = array_column($repo->search('Serviço de Finanças'), 'name');
     sort($atTaxOffice);
-    assertSame(['Change your tax address', 'Start working as self-employed'], $atTaxOffice);
+    assertSame(['Ask for a tax payment reference', 'Change your tax address', 'Request a tax residence certificate', 'Start working as self-employed'], $atTaxOffice);
     assertTrue(in_array('Residence certificate', array_column($repo->search('proves where you live'), 'name'), true));
 });
 
@@ -91,8 +91,10 @@ test('category filter and keyword can be combined', function () {
     }
     $identity = array_column($repo->search('', $cats['identity-travel']), 'name');
     sort($identity);
-    assertSame(['Apply for a passport', 'Renew your Citizen Card'], $identity);
-    assertSame(['Renew your Citizen Card'], array_column($repo->search('card', $cats['identity-travel']), 'name'));
+    assertSame(['Apply for a passport', 'Renew your Citizen Card', 'Report a lost or stolen Citizen Card', 'Request a criminal record certificate'], $identity);
+    $card = array_column($repo->search('card', $cats['identity-travel']), 'name');
+    sort($card);
+    assertSame(['Renew your Citizen Card', 'Report a lost or stolen Citizen Card'], $card);
     assertSame([], $repo->search('passport', $cats['tax']));
 });
 
@@ -101,8 +103,8 @@ test('no match returns an empty list; wildcard characters are literal', function
     assertSame([], $repo->search('zzzz-not-a-service'));
     assertSame([], $repo->search('%'), 'a lone % must not match everything');
     assertSame([], $repo->search("'; DROP TABLE services; --"));
-    // 7 original + 2 added by migration 002 (machine lookup, drop-off) + 8 added by migration 003 (themes) = 17.
-    assertSame(17, count($repo->search('')), 'all seeded services are listed without filters');
+    // 7 original + 2 added by migration 002 (machine lookup, drop-off) + 8 added by migration 003 (themes) = 29. (migration 005 adds 12 more)
+    assertSame(29, count($repo->search('')), 'all seeded services are listed without filters');
 });
 
 test('service detail includes institution address, hours and phone', function () {

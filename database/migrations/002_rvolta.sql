@@ -20,7 +20,7 @@ ALTER TABLE appointments ADD COLUMN IF NOT EXISTS units_band VARCHAR(10)
 -- A staffed point can belong to a supermarket chain. Then the person may choose a shop voucher or a
 -- loyalty-card credit as well as cash or bank transfer.
 ALTER TABLE institutions ADD COLUMN IF NOT EXISTS retailer VARCHAR(20)
-    CHECK (retailer IN ('continente', 'pingo_doce', 'lidl'));
+    CHECK (retailer IN ('continente', 'pingo_doce', 'lidl', 'spar'));
 
 -- How the person wants to receive the money for the containers (staffed-point tickets only).
 ALTER TABLE appointments ADD COLUMN IF NOT EXISTS payout_method VARCHAR(20)
@@ -39,12 +39,10 @@ INSERT INTO categories (id, name, slug) VALUES (7, 'Environment', 'environment')
 ON CONFLICT DO NOTHING;
 
 -- 7 = municipal office that "owns" the find-a-machine service (no slots needed).
--- 8 and 9 = staffed drop-off points for larger quantities, by appointment. They belong to PASS GO:
--- R/Volta only has automatic machines (and kiosks), so staffed points are not in its data.
+-- The staffed drop-off points (real shops, migration 005) belong to PASS GO: R/Volta only has automatic
+-- machines (and kiosks), so staffed points are not in its data.
 INSERT INTO institutions (id, name, address, city, phone, opening_hours, website, latitude, longitude) VALUES
- (7, 'Porto Environment Office',  'Rua do Ambiente 12, 4000-007',   'Porto', '+351 220 000 007', 'Mon–Fri 09:00–17:00', NULL, 41.1550, -8.6200),
- (8, 'Staffed point – Centro',    'Rua da Reciclagem 5, 4000-008',  'Porto', '+351 220 000 008', 'Mon–Fri 09:00–17:00', NULL, 41.1480, -8.6120),
- (9, 'Staffed point – Campanhã',  'Rua do Vidro 20, 4000-009',      'Porto', '+351 220 000 009', 'Mon–Fri 09:00–17:00', NULL, 41.1480, -8.5850)
+ (7, 'Porto Environment Office',  'Rua do Ambiente 12, 4000-007',   'Porto', '+351 220 000 007', 'Mon–Fri 09:00–17:00', NULL, 41.1550, -8.6200)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO services (id, institution_id, category_id, name, summary, description, estimated_minutes, requires_appointment, integration) VALUES

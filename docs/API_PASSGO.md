@@ -31,7 +31,7 @@ No key, no database. `200 {"status":"ok","api_version":"1"}`.
 | `lat`, `lng` | Both or neither. Adds `distance_m`. |
 | `limit` | 1 to 20, default 10. |
 
-Order: points that still have free places first; then nearest first (with `lat`/`lng`), then by name.
+Order: nearest first (with `lat`/`lng`), otherwise by name. Free places do not change the order.
 
 ```json
 {
@@ -55,7 +55,7 @@ Order: points that still have free places first; then nearest first (with `lat`/
 |---|---|
 | `id` | Text. The institution (the point). |
 | `service_id` | The PASS GO service to book (the same for every point). R/Volta builds its own link from it and the point `id`: `book.php?service=<service_id>&point=<id>`. |
-| `retailer` | `continente`, `pingo_doce`, `lidl` or `null`. |
+| `retailer` | `continente`, `pingo_doce`, `lidl`, `spar` or `null`. |
 | `payout_methods` | `cash` and `transfer` always; `voucher` and `loyalty_card` only when `retailer` is not `null`. |
 | `free_places` | Places still free in the next 7 days (booked tickets count; cancelled ones give the place back). |
 | `next_free_at` | First time with a free place (ISO 8601), or `null` when `free_places` is 0. |

@@ -68,7 +68,7 @@ if ($isDropoff) {
             $lat = $lng = null;
         }
         $chain = input_str('chain');
-        if (!in_array($chain, ['continente', 'pingo_doce', 'lidl', 'none'], true)) {
+        if (!in_array($chain, ['continente', 'pingo_doce', 'lidl', 'spar', 'none'], true)) {
             $chain = '';
         }
         $page = input_int('page') ?? 1;
@@ -146,7 +146,7 @@ page_header('Book: ' . $service['name'], ['active' => 'appointments', 'back' => 
             </form>
 
             <div class="seg" role="group" aria-label="Supermarket">
-                <?php foreach (['' => 'All points', 'continente' => 'Continente', 'pingo_doce' => 'Pingo Doce', 'lidl' => 'Lidl', 'none' => 'Other'] as $value => $label): ?>
+                <?php foreach (['' => 'All points', 'spar' => 'SPAR', 'none' => 'Independent shops'] as $value => $label): ?>
                     <a class="seg-item<?= $chain === $value ? ' is-active' : '' ?>" href="<?= e($link(['chain' => $value, 'page' => ''])) ?>"<?= $chain === $value ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
                 <?php endforeach; ?>
             </div>
@@ -167,14 +167,13 @@ page_header('Book: ' . $service['name'], ['active' => 'appointments', 'back' => 
             <?php else: ?>
                 <ul class="point-list">
                     <?php foreach ($chooser['rows'] as $p): ?>
-                        <?php $free = (int) $p['free_places']; ?>
                         <li class="point">
+                            <img class="point-icon" src="<?= e(url('assets/img/dropoff-icon.png')) ?>" alt="" width="24" height="36">
                             <div class="point-main">
                                 <h3 class="point-name"><?= e($p['name']) ?></h3>
                                 <p class="point-sub"><?= e($p['address']) ?>, <?= e($p['city']) ?><?= $p['distance_m'] !== null ? ' · ' . e(fmt_distance($p['distance_m'])) . ' away' : '' ?></p>
                                 <p class="badges">
-                                    <?= !empty($p['retailer']) ? badge(PayoutMethod::retailerLabel($p['retailer']), 'live') : badge('Municipal point', 'muted') ?>
-                                    <?= $free > 0 ? badge($free . ' free ' . ($free === 1 ? 'place' : 'places') . ' this week', 'ok') : badge('No free places this week', 'muted') ?>
+                                    <?= !empty($p['retailer']) ? badge(PayoutMethod::retailerLabel($p['retailer']), 'live') : badge('Independent shop', 'muted') ?>
                                 </p>
                             </div>
                             <a class="btn btn-secondary btn-sm" href="<?= e(url(book_link($service, (int) $p['institution_id']))) ?>">Choose<span class="sr-only"> <?= e($p['name']) ?></span></a>
